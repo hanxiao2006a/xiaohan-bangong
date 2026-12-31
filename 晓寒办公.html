@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晓寒办公</title>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<style>
+:root{--main:#c0392b;--accent:#ffd45a;--bg:#f3f4f6;--card:#ffffff;--ink:#222;--line:#d9dde3;--panelAlpha:1}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:14px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+button{cursor:pointer;position:relative;overflow:hidden;transition:transform .16s,box-shadow .16s,background .2s,filter .2s}
+button.on{background:var(--main);color:#fff;border-color:var(--main)}
+body[data-fx="1"] button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.2)}
+body[data-fx="2"] button:hover{box-shadow:0 0 0 3px var(--accent),0 0 18px var(--accent)}
+body[data-fx="3"] button{background-image:linear-gradient(110deg,var(--card) 40%,#ffe9a8 50%,var(--card) 60%);background-size:220% 100%;background-position:120% 0}
+body[data-fx="3"] button:hover{background-position:-120% 0;transition:background-position .6s}
+body[data-fx="4"] button:hover{transform:scale(1.07)}body[data-fx="4"] button:active{transform:scale(.94)}
+body[data-fx="5"] button::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,212,90,.75),transparent 65%);transform:scale(0);opacity:0;pointer-events:none}
+body[data-fx="5"] button:active::after{transform:scale(1.6);opacity:1;transition:.45s}
+body[data-fx="6"] button:hover{animation:wig .45s}@keyframes wig{25%{transform:rotate(-2deg)}55%{transform:rotate(2deg)}80%{transform:rotate(-1deg)}}
+body[data-fx="7"] button:hover{border-color:transparent;background-image:linear-gradient(var(--card),var(--card)),linear-gradient(90deg,#ff5f6d,#ffc371,#3ddc97,#4facfe,#a06cd5);background-origin:border-box;background-clip:padding-box,border-box;border-width:2px}
+body[data-fx="8"] button:active{transform:translateY(2px);box-shadow:inset 0 3px 8px rgba(0,0,0,.28)}
+body[data-fx="9"] button:hover{background-image:linear-gradient(90deg,#ff9a9e,#fecfef,#a8edea,#fed6e3);color:#222}
+body[data-fx="10"] button{background:rgba(255,255,255,.45);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.75);box-shadow:0 4px 14px rgba(0,0,0,.16)}
+body[data-fx="10"] button:hover{background:rgba(255,255,255,.72);transform:translateY(-1px)}
+#titlebar{display:flex;align-items:center;gap:8px;padding:7px 12px;background:linear-gradient(90deg,var(--main),color-mix(in srgb,var(--main) 65%,#fff));color:#fff;flex:0 0 auto;flex-wrap:wrap}
+#titlebar .logo{font-size:19px;font-weight:900;letter-spacing:.18em}
+#titlebar input{flex:1;min-width:140px;max-width:460px;border:none}
+#titlebar button{border:none;font-weight:700}
+#shell{flex:1;display:flex;min-height:0}
+#side{width:128px;flex:0 0 auto;background:color-mix(in srgb,var(--card) calc(var(--panelAlpha)*100%),transparent);border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:6px}
+#side button{width:100%;text-align:left;padding:11px 12px;font-weight:700;border-radius:10px}
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+.module{flex:1;min-height:0;display:flex;flex-direction:column}
+.module[hidden]{display:none}
+.ribbonTabs{display:flex;gap:4px;padding:6px 10px 0;background:color-mix(in srgb,var(--card) calc(var(--panelAlpha)*100%),transparent);flex-wrap:wrap}
+.ribbonTabs button{border-bottom:none;border-radius:8px 8px 0 0;font-weight:700}
+.ribbon{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:color-mix(in srgb,var(--card) calc(var(--panelAlpha)*100%),transparent);border-bottom:1px solid var(--line)}
+.ribbon .grp{display:flex;gap:4px;align-items:center;border-right:1px solid var(--line);padding-right:8px;margin-right:2px;flex-wrap:wrap}
+.ribbon .lab{font-weight:700;opacity:.75}
+.work{flex:1;overflow:auto;padding:18px}
+#statusbar{flex:0 0 auto;display:flex;gap:12px;align-items:center;padding:5px 12px;background:color-mix(in srgb,var(--card) calc(var(--panelAlpha)*100%),transparent);border-top:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+#statusbar input[type=range]{width:110px;padding:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 16px;text-align:center;box-shadow:0 5px 18px rgba(0,0,0,.08)}
+.card .ic{font-size:42px}.card h3{margin:8px 0 4px}.card button{width:100%;margin-top:10px;font-weight:800}
+.recent{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+.recent div{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--line);align-items:center}
+.recent div:last-child{border-bottom:none}
+#paper{background:#fff;width:794px;max-width:96%;min-height:1123px;margin:0 auto;padding:72px 76px;box-shadow:0 8px 30px rgba(0,0,0,.18);outline:none;line-height:1.9;font-size:16px}
+#paper.landscape{width:1123px;min-height:794px}
+#paper table{border-collapse:collapse}#paper td{border:1px solid #999;padding:5px 9px;min-width:60px}
+#paper img{max-width:100%}
+#sheetWrap{overflow:auto;flex:1;background:var(--card)}
+#grid{border-collapse:collapse;table-layout:fixed}
+#grid th,#grid td{border:1px solid var(--line);min-width:92px;height:26px;padding:2px 6px;white-space:nowrap;overflow:hidden}
+#grid th{background:#eef1f5;text-align:center;font-weight:700;position:sticky;top:0;z-index:2}
+#grid th.rowh{position:sticky;left:0;min-width:44px;width:44px;z-index:3}
+#grid td.sel{outline:2px solid var(--main);outline-offset:-2px}
+#formulaBar{display:flex;gap:6px;align-items:center;padding:7px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+#formulaBar input{flex:1}
+#slideShell{flex:1;display:flex;min-height:0}
+#slideList{width:190px;flex:0 0 auto;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--card) calc(var(--panelAlpha)*100%),transparent);border-right:1px solid var(--line)}
+.thumb{border:2px solid var(--line);border-radius:9px;padding:10px;cursor:pointer;background:#fff;min-height:86px}
+.thumb.on{border-color:var(--main)}
+#slideEdit{flex:1;overflow:auto;padding:20px}
+#slideCanvas{aspect-ratio:16/9;max-width:980px;margin:0 auto;border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.2);padding:48px 60px;display:flex;flex-direction:column;gap:18px}
+#slideTitle{font-size:38px;font-weight:900;background:transparent;border:none;outline:none;width:100%}
+#slideBody{flex:1;font-size:21px;line-height:1.8;background:transparent;border:none;outline:none;resize:none;width:100%}
+#present{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:center;padding:7vh 9vw}
+#present[hidden]{display:none}#present h1{font-size:56px;margin:0 0 26px}#present .pb{font-size:30px;line-height:1.8;white-space:pre-wrap}
+#present .pn{position:absolute;right:26px;bottom:18px;opacity:.75}
+#pdfStage{position:relative;margin:0 auto;width:fit-content;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+#pdfCanvas{display:block}#pdfInk{position:absolute;inset:0;touch-action:none}
+.modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+.modal[hidden]{display:none}
+.modalBox{background:var(--card);width:min(780px,94vw);max-height:88vh;overflow:auto;border-radius:14px;padding:18px 24px;line-height:1.75}
+.modalBox h3{margin:16px 0 4px}
+.panel{position:fixed;left:8px;right:8px;z-index:800;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-height:64vh;overflow:auto}
+.panel[hidden]{display:none}
+#zoomTip{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);z-index:950;background:rgba(0,0,0,.82);color:#fff;padding:6px 18px;border-radius:999px;font-weight:700;display:none}
+@media(max-width:760px){#side{width:74px}#side button{font-size:12px;padding:9px 4px;text-align:center}#paper{padding:34px 22px}}
+@media print{body>*{display:none!important}#shell{display:block!important}#side,#titlebar,#statusbar,.ribbon,.ribbonTabs{display:none!important}.module{display:none!important}#mod-doc{display:block!important}.work{overflow:visible;padding:0}#paper{box-shadow:none;width:auto;min-height:0}}
+</style></head><body>
+<header id="titlebar">
+<span class="logo">晓寒办公</span>
+<input id="search" placeholder="搜索功能：文字 / 表格 / 演示 / PDF / 主题 / 帮助，回车跳转" aria-label="搜索">
+<button id="openBtn">📂 打开</button>
+<input type="file" id="fileInput" hidden accept=".docx,.doc,.xlsx,.xls,.csv,.pptx,.pdf,.txt,.md,.html,.png,.jpg,.jpeg,.gif,.webp">
+<button id="themeBtn">🎨 主题▸</button>
+<button id="helpBtn">📖 帮助文档</button>
+<button id="authorBtn">作者韩晓寒 QQ：710013903 · 欢迎定制软件</button>
+</header>
+<div id="shell">
+<nav id="side">
+<button data-mod="home" class="on">🏠 首页</button>
+<button data-mod="doc">📄 文字</button>
+<button data-mod="sheet">📊 表格</button>
+<button data-mod="slide">📽 演示</button>
+<button data-mod="pdf">📕 PDF</button>
+</nav>
+<main id="main">
+<section class="module" id="mod-home"><div class="work">
+<h2 style="margin:4px 0">新建文档</h2>
+<div class="cards">
+<div class="card"><div class="ic">📄</div><h3>文字</h3><div>写文档、排版、导出docx</div><button id="newDoc">新建文字</button></div>
+<div class="card"><div class="ic">📊</div><h3>表格</h3><div>记账、公式、导出xlsx</div><button id="newSheet">新建表格</button></div>
+<div class="card"><div class="ic">📽</div><h3>演示</h3><div>做幻灯片、全屏放映</div><button id="newSlide">新建演示</button></div>
+<div class="card"><div class="ic">📕</div><h3>PDF</h3><div>打开PDF、翻页批注</div><button id="newPdf">打开PDF</button></div>
+</div>
+<h2>最近文档</h2><div class="recent" id="recentList"></div>
+</div></section>
+<section class="module" id="mod-doc" hidden>
+<div class="ribbonTabs" id="docTabs"></div>
+<div class="ribbon" id="docRibbon"></div>
+<div class="work" id="docWork"><div id="docHeader" style="text-align:center;opacity:.7"></div>
+<div id="paper" contenteditable="true" spellcheck="false"><h1>晓寒办公文字</h1><p>在这里输入内容。用上方 Ribbon 排版，或点「打开」导入 docx / txt 文件。</p></div>
+<div id="docFooter" style="text-align:center;opacity:.7"></div></div>
+</section>
+<section class="module" id="mod-sheet" hidden>
+<div class="ribbon" id="sheetRibbon"></div>
+<div id="formulaBar"><b id="cellRef">A1</b><span>fx</span><input id="formulaInput" placeholder="输入内容或公式，如 =SUM(A1:A5)、=A1+B1*2，回车确认"></div>
+<div id="sheetWrap"><table id="grid"></table></div>
+</section>
+<section class="module" id="mod-slide" hidden>
+<div class="ribbon" id="slideRibbon"></div>
+<div id="slideShell"><div id="slideList"></div>
+<div id="slideEdit"><div id="slideCanvas">
+<input id="slideTitle" placeholder="单击此处添加标题">
+<textarea id="slideBody" placeholder="单击此处添加正文，每行一条"></textarea>
+</div></div></div>
+</section>
+<section class="module" id="mod-pdf" hidden>
+<div class="ribbon" id="pdfRibbon"></div>
+<div class="work" id="pdfWork"><div id="pdfStage"><canvas id="pdfCanvas"></canvas><canvas id="pdfInk"></canvas></div></div>
+</section>
+</main></div>
+<footer id="statusbar">
+<span id="stInfo">就绪</span><span id="stCount"></span>
+<span style="flex:1"></span>
+<span>按钮特效</span><select id="fxSel" aria-label="按钮特效"></select>
+<span>按钮音效</span><select id="sndSel" aria-label="按钮音效"></select>
+<label><input type="checkbox" id="sndOn"> 音效开</label>
+<input type="range" id="sndVol" min="0" max="100" aria-label="音效音量">
+<span>缩放</span><input type="range" id="zoomRange" min="50" max="300" value="100" aria-label="缩放">
+<span id="zoomVal">100%</span>
+</footer>
+<div id="present" hidden><h1 id="presentTitle"></h1><div class="pb" id="presentBody"></div><div class="pn" id="presentNo"></div></div>
+<div id="zoomTip"></div>
+<div class="modal" id="helpModal" hidden><div class="modalBox" id="helpBox"></div></div>
+<div class="panel" id="themePanel" hidden></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const el=(tag,text,fn,parent)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(fn)n.onclick=fn;if(parent)parent.append(n);return n};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function setStatus(t){$('stInfo').textContent=t}
+let curMod='home',docName='未命名文档',sheetName='未命名表格',slideName='未命名演示';
+function showMod(m){curMod=m;document.querySelectorAll('.module').forEach(s=>s.hidden=s.id!='mod-'+m);
+document.querySelectorAll('#side button').forEach(b=>b.classList.toggle('on',b.dataset.mod==m));
+setStatus({home:'首页',doc:'文字编辑',sheet:'表格编辑',slide:'演示编辑',pdf:'PDF阅读'}[m]);updateCount()}
+document.querySelectorAll('#side button').forEach(b=>b.onclick=()=>showMod(b.dataset.mod));
+function addRecent(name,mod){let r=[];try{r=JSON.parse(localStorage.getItem('xhbg-recent')||'[]')}catch(_){}
+r=r.filter(x=>x.name!=name);r.unshift({name,mod,time:new Date().toLocaleString('zh-CN')});
+localStorage.setItem('xhbg-recent',JSON.stringify(r.slice(0,20)));renderRecent()}
+function renderRecent(){let r=[];try{r=JSON.parse(localStorage.getItem('xhbg-recent')||'[]')}catch(_){}
+const box=$('recentList');box.replaceChildren();
+if(!r.length){box.textContent='暂无最近文档。新建或打开一个文件后会记录在这里。';return}
+r.forEach(x=>{const d=el('div','',null,box);el('span',x.name+'（'+({doc:'文字',sheet:'表格',slide:'演示',pdf:'PDF'}[x.mod]||x.mod)+'）',null,d);
+el('span',x.time,null,d);el('button','打开模块',()=>showMod(x.mod),d)})}
+renderRecent();
+$('search').onkeydown=e=>{if(e.key!='Enter')return;const q=$('search').value.trim();
+const map=[['文字','doc'],['表格','sheet'],['演示','slide'],['幻灯','slide'],['pdf','pdf'],['首页','home']];
+const hit=map.find(([k])=>q.toLowerCase().includes(k));
+if(q.includes('主题'))$('themeBtn').click();else if(q.includes('帮助'))$('helpBtn').click();
+else if(hit)showMod(hit[1]);else alert('没找到「'+q+'」，可搜：文字、表格、演示、PDF、主题、帮助。')};
+$('authorBtn').onclick=async e=>{try{await navigator.clipboard.writeText('710013903');
+e.target.textContent='QQ已复制：710013903 · 欢迎定制软件'}catch(_){prompt('作者韩晓寒 QQ（欢迎定制软件）：','710013903')}};
+// ===== 主题12色 + 透明度 + 背景颜色 =====
+const THEMES=[['WPS红','#c0392b','#ffd45a','#f3f4f6'],['黑板绿','#1f6a52','#ffd45a','#eef5f0'],
+['深海蓝','#14508c','#ffd45a','#eaf2fa'],['中国红','#a61c1c','#ffe08a','#fdf0ee'],
+['葡萄紫','#5b3a8e','#ffd45a','#f2edfa'],['天空青','#0e7c86','#ffe08a','#e9f7f8'],
+['暖阳橙','#c25e10','#fff3b0','#fdf3e7'],['樱花粉','#c24b78','#ffe3ec','#fdf0f4'],
+['抹茶绿','#5a7d2a','#f4ffb8','#f2f7e8'],['藏青灰','#334155','#fbbf24','#eef2f7'],
+['咖啡棕','#6f4e37','#ffe0b2','#f7f1ea'],['墨黑金','#1c1c1e','#d4af37','#f2f2f2']];
+const themePanel=$('themePanel');
+function applyTheme(i){const t=THEMES[i];if(!t)return;const r=document.documentElement.style;
+r.setProperty('--main',t[1]);r.setProperty('--accent',t[2]);
+if(!localStorage.getItem('xhbg-bgcolor'))r.setProperty('--bg',t[3]);
+localStorage.setItem('xhbg-theme',i);
+themePanel.querySelectorAll('.thsw').forEach((b,j)=>b.classList.toggle('on',j==i))}
+THEMES.forEach((t,i)=>{const b=el('button',t[0],()=>applyTheme(i),themePanel);b.className='thsw';
+b.style.cssText='background:'+t[1]+';color:#fff;border:2px solid '+t[2]+';font-weight:700;padding:9px 14px'});
+el('span','面板透明度',null,themePanel).style.fontWeight='700';
+const alpha=el('input','',null,themePanel);alpha.type='range';alpha.min=30;alpha.max=100;alpha.step=5;
+alpha.value=localStorage.getItem('xhbg-alpha')||100;alpha.style.width='140px';
+const alphaVal=el('span',alpha.value+'%',null,themePanel);
+const applyAlpha=()=>{document.documentElement.style.setProperty('--panelAlpha',alpha.value/100);
+alphaVal.textContent=alpha.value+'%';localStorage.setItem('xhbg-alpha',alpha.value)};
+alpha.oninput=applyAlpha;
+el('span','背景颜色',null,themePanel).style.fontWeight='700';
+const bgColor=el('input','',null,themePanel);bgColor.type='color';
+bgColor.value=localStorage.getItem('xhbg-bgcolor')||'#f3f4f6';
+bgColor.style.cssText='width:56px;height:36px;padding:2px;cursor:pointer';
+const applyBg=()=>{document.documentElement.style.setProperty('--bg',bgColor.value);
+document.body.style.background=bgColor.value;localStorage.setItem('xhbg-bgcolor',bgColor.value)};
+bgColor.oninput=applyBg;
+el('button','背景恢复默认',()=>{localStorage.removeItem('xhbg-bgcolor');document.body.style.background='';
+applyTheme(+(localStorage.getItem('xhbg-theme')||0))},themePanel);
+applyTheme(+(localStorage.getItem('xhbg-theme')||0));applyAlpha();
+if(localStorage.getItem('xhbg-bgcolor'))applyBg();
+$('themeBtn').onclick=e=>{e.stopPropagation();const open=themePanel.hidden;
+themePanel.hidden=!open;$('themeBtn').textContent='🎨 主题'+(open?'▾':'▸');
+if(open)themePanel.style.top=($('titlebar').getBoundingClientRect().bottom+4)+'px'};
+document.addEventListener('click',e=>{if(!e.target.closest('#themePanel'))themePanel.hidden=true});
+// ===== 按钮特效10种 + 音效10种 =====
+const fxSel=$('fxSel'),sndSel=$('sndSel'),sndOn=$('sndOn'),sndVol=$('sndVol');
+['浮起阴影','发光描边','渐变滑动','弹性缩放','波纹扩散','倾斜摇摆','边框流光','按下凹陷','彩虹渐变','玻璃拟态']
+.forEach((t,i)=>{const o=el('option',(i+1)+'. '+t,null,fxSel);o.value=i+1});
+fxSel.value=localStorage.getItem('xhbg-fx')||'1';document.body.dataset.fx=fxSel.value;
+fxSel.onchange=()=>{document.body.dataset.fx=fxSel.value;localStorage.setItem('xhbg-fx',fxSel.value)};
+['清脆滴答','木鱼敲击','铃铛叮当','气泡上升','啵的一声','叮咚双音','电子哔声','小鼓鼓点','风铃摇曳','钢琴单音']
+.forEach((t,i)=>{const o=el('option',(i+1)+'. '+t,null,sndSel);o.value=i+1});
+sndSel.value=localStorage.getItem('xhbg-snd')||'1';
+sndOn.checked=localStorage.getItem('xhbg-sndon')!='0';
+sndVol.value=localStorage.getItem('xhbg-sndvol')||50;
+sndOn.onchange=()=>localStorage.setItem('xhbg-sndon',sndOn.checked?'1':'0');
+sndVol.oninput=()=>localStorage.setItem('xhbg-sndvol',sndVol.value);
+let audioCtx=null;
+function playSnd(n){if(!sndOn.checked)return;try{
+audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+const ac=audioCtx,t=ac.currentTime,vol=sndVol.value/100*0.25;
+const tone=(f0,f1,type,dur,delay=0,g=1)=>{const o=ac.createOscillator(),gn=ac.createGain();o.type=type;
+o.frequency.setValueAtTime(f0,t+delay);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+delay+dur);
+gn.gain.setValueAtTime(vol*g,t+delay);gn.gain.exponentialRampToValueAtTime(.0001,t+delay+dur);
+o.connect(gn).connect(ac.destination);o.start(t+delay);o.stop(t+delay+dur+.02)};
+[()=>tone(880,660,'sine',.09),()=>tone(420,300,'triangle',.12),
+()=>{tone(1568,1568,'sine',.35);tone(2093,2093,'sine',.3,.02,.6)},
+()=>tone(300,900,'sine',.16),()=>tone(520,180,'sine',.13),
+()=>{tone(784,784,'sine',.16);tone(1047,1047,'sine',.22,.11)},
+()=>tone(1200,1200,'square',.07,0,.5),()=>tone(160,60,'sine',.16,0,1.4),
+()=>{[1319,1568,2093].forEach((f,i)=>tone(f,f,'sine',.3,i*.06,.7))},
+()=>tone(523,523,'triangle',.4)][n-1]()}catch(_){}}
+sndSel.onchange=()=>{localStorage.setItem('xhbg-snd',sndSel.value);playSnd(+sndSel.value)};
+document.addEventListener('click',e=>{if(e.target.closest('button'))playSnd(+sndSel.value)},true);
+// ===== 缩放：滑杆 + Ctrl滚轮 + 双击还原 =====
+let pageZoom=1;
+const zoomTargets=()=>[$('docWork'),$('sheetWrap'),$('slideEdit'),$('pdfWork')];
+let zoomTipT;
+function setZoom(z){pageZoom=Math.min(3,Math.max(.5,z));
+zoomTargets().forEach(n=>{if(n)n.style.zoom=pageZoom});
+$('zoomRange').value=Math.round(pageZoom*100);$('zoomVal').textContent=Math.round(pageZoom*100)+'%';
+const tip=$('zoomTip');tip.textContent='缩放 '+Math.round(pageZoom*100)+'%';tip.style.display='block';
+clearTimeout(zoomTipT);zoomTipT=setTimeout(()=>tip.style.display='none',900)}
+$('zoomRange').oninput=e=>setZoom(e.target.value/100);
+document.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.altKey)return;e.preventDefault();
+setZoom(pageZoom*(e.deltaY<0?1.1:1/1.1))},{passive:false});
+document.addEventListener('dblclick',e=>{if(e.target.closest('.work,#sheetWrap,#slideEdit')&&pageZoom!=1)setZoom(1)});
+// ===== 帮助文档 =====
+const helpHTML=`<h2>晓寒办公 v1.0.0 帮助文档</h2>
+<p>作者韩晓寒，QQ：710013903，欢迎定制软件。文件只在本机浏览器打开，不上传。</p>
+<h3>首页</h3><p>新建文字/表格/演示，打开PDF；最近文档记录在本机。顶部「打开」选文件自动分发：docx/txt/md/图片进文字，xlsx/csv进表格，pptx进演示，pdf进PDF。顶部搜索框输入模块名回车跳转。</p>
+<h3>文字</h3><p>Ribbon五选项卡：开始（字体、字号、加粗/斜体/下划线/删除线、字体颜色、高亮、对齐、行距、项目符号、编号、缩进）、插入（表格、图片、链接、分页符、页眉、页脚）、页面（横向/纵向、页边距、纸面背景色）、审阅（字数统计、查找替换）、视图（缩放）。打开docx保留段落与图片；导出docx为简版（段落文字写回，复杂版式/表格样式不完全保留）；也可导出HTML/TXT、打印（打印时只打纸面）。</p>
+<h3>表格</h3><p>26列×60行，点单元格编辑，公式栏输入。公式支持 =SUM(A1:A5)、AVERAGE、MAX、MIN、COUNT 和四则运算引用如 =A1+B1*2、=(A1+B1)/2。工具栏可加粗、文字颜色、填充色、对齐、增删行列、清空。打开xlsx/csv，导出xlsx/csv。</p>
+<h3>演示</h3><p>左侧幻灯片列表，点选编辑标题正文；新增/删除/上移/下移页；12种主题色；放映全屏，方向键/空格翻页，Esc退出；导出HTML（单文件幻灯片网页）。打开pptx只提取每页文字。</p>
+<h3>PDF</h3><p>打开PDF逐页渲染，上一页/下一页、页码跳转、缩放；批注画笔在页面上涂画，可选颜色粗细，清除批注。批注不写回PDF文件。</p>
+<h3>主题与音效</h3><p>顶部「主题」12种颜色、面板透明度、背景颜色。状态栏按钮特效10种、按钮音效10种（可开关、调音量），选择都会记住。</p>
+<h3>快捷键</h3><p>Ctrl+S 保存/导出当前模块，Ctrl+O 打开文件，Ctrl+B/I/U 文字加粗/斜体/下划线，Ctrl+F 文字查找替换，Ctrl+P 打印，Ctrl+滚轮缩放页面，双击还原100%，放映时方向键翻页、Esc退出。Alt+1~5 切换首页/文字/表格/演示/PDF。</p>
+<h3>如实说明（做不到的）</h3><p>1. 这是仿WPS界面与核心功能的网页版，不是WPS本体，不能运行WPS插件和宏。2. 旧版 .doc 二进制格式不支持，请另存为 docx。3. docx导出为简版，复杂版式、页眉页脚、批注修订不完全保留。4. pptx只提取文字，不还原版式动画；演示导出HTML，不导出pptx。5. PDF批注只在本页显示，不写回文件。6. 云同步、多人协作、账号登录需要服务器，本版没有。7. 打开文件需要联网加载解析组件（mammoth/SheetJS/pdf.js）。</p>
+<p><button id="helpDownload">下载帮助文档TXT</button> <button id="helpClose">关闭</button></p>`;
+$('helpBox').innerHTML=helpHTML;
+$('helpBtn').onclick=()=>{$('helpModal').hidden=false};
+$('helpModal').onclick=e=>{if(e.target.id=='helpModal')$('helpModal').hidden=true};
+document.addEventListener('click',e=>{
+if(e.target.id=='helpClose')$('helpModal').hidden=true;
+if(e.target.id=='helpDownload')download(new Blob([$('helpBox').innerText],{type:'text/plain;charset=utf-8'}),'晓寒办公-帮助文档.txt')});
+// ===== 文字模块 =====
+const paper=$('paper');
+function exec(cmd,val){paper.focus();document.execCommand(cmd,false,val||null);updateCount()}
+const docTabsDef=['开始','插入','页面','审阅','视图'];
+let docTab='开始';
+function renderDocTabs(){const box=$('docTabs');box.replaceChildren();
+docTabsDef.forEach(t=>{const b=el('button',t,()=>{docTab=t;renderDocTabs();renderDocRibbon()},box);
+b.classList.toggle('on',t==docTab)})}
+function grp(parent){const g=el('div','',null,parent);g.className='grp';return g}
+function renderDocRibbon(){const R=$('docRibbon');R.replaceChildren();
+if(docTab=='开始'){let g=grp(R);
+const font=el('select','',null,g);['宋体','黑体','微软雅黑','楷体','仿宋','Arial','Times New Roman']
+.forEach(f=>{const o=el('option',f,null,font);o.value=f});
+font.onchange=()=>exec('fontName',font.value);
+const size=el('select','',null,g);[10,12,14,16,18,20,24,28,32,36,48].forEach(s=>{
+const o=el('option',s+'px',null,size);o.value=s});size.value=16;
+size.onchange=()=>{paper.focus();const sel=getSelection();if(!sel.rangeCount)return;
+document.execCommand('fontSize',false,7);
+paper.querySelectorAll('font[size="7"]').forEach(n=>{n.removeAttribute('size');n.style.fontSize=size.value+'px'})};
+g=grp(R);
+[['B 加粗','bold'],['I 斜体','italic'],['U 下划线','underline'],['S 删除线','strikeThrough']]
+.forEach(([t,c])=>el('button',t,()=>exec(c),g));
+const fc=el('input','',null,g);fc.type='color';fc.title='字体颜色';fc.style.width='42px';
+fc.oninput=()=>exec('foreColor',fc.value);
+const hl=el('input','',null,g);hl.type='color';hl.value='#fff59d';hl.title='高亮颜色';hl.style.width='42px';
+hl.oninput=()=>exec('hiliteColor',hl.value);
+g=grp(R);
+[['⬅ 左对齐','justifyLeft'],['↔ 居中','justifyCenter'],['➡ 右对齐','justifyRight'],['☰ 两端对齐','justifyFull']]
+.forEach(([t,c])=>el('button',t,()=>exec(c),g));
+const lh=el('select','',null,g);[1,1.15,1.5,1.9,2.5].forEach(v=>{const o=el('option','行距'+v,null,lh);o.value=v});
+lh.value=1.9;lh.onchange=()=>paper.style.lineHeight=lh.value;
+g=grp(R);
+el('button','• 项目符号',()=>exec('insertUnorderedList'),g);
+el('button','1. 编号',()=>exec('insertOrderedList'),g);
+el('button','⇥ 增加缩进',()=>exec('indent'),g);
+el('button','⇤ 减少缩进',()=>exec('outdent'),g);
+g=grp(R);
+el('button','撤销',()=>exec('undo'),g);el('button','重做',()=>exec('redo'),g);
+el('button','清除格式',()=>exec('removeFormat'),g)}
+else if(docTab=='插入'){let g=grp(R);
+el('button','插入表格',()=>{const r=+prompt('行数','3'),c=+prompt('列数','3');
+if(!r||!c)return;let h='<table>';for(let i=0;i<r;i++){h+='<tr>';
+for(let j=0;j<c;j++)h+='<td>单元格</td>';h+='</tr>'}exec('insertHTML',h+'</table><p></p>')},g);
+const imgIn=el('input','',null,g);imgIn.type='file';imgIn.accept='image/*';imgIn.hidden=true;
+el('button','插入图片',()=>imgIn.click(),g);
+imgIn.onchange=()=>{const f=imgIn.files[0];if(!f)return;const rd=new FileReader();
+rd.onload=()=>exec('insertImage',rd.result);rd.readAsDataURL(f);imgIn.value=''};
+el('button','插入链接',()=>{const u=prompt('链接地址','https://');if(u)exec('createLink',u)},g);
+el('button','分页符',()=>exec('insertHTML','<hr style="border:none;border-top:2px dashed #999"><p></p>'),g);
+g=grp(R);
+el('button','页眉文字',()=>{const t=prompt('页眉文字',$('docHeader').textContent);
+if(t!=null)$('docHeader').textContent=t},g);
+el('button','页脚文字',()=>{const t=prompt('页脚文字',$('docFooter').textContent);
+if(t!=null)$('docFooter').textContent=t},g);
+el('button','插入日期',()=>exec('insertText',new Date().toLocaleDateString('zh-CN')),g);
+el('button','水平线',()=>exec('insertHTML','<hr><p></p>'),g)}
+else if(docTab=='页面'){let g=grp(R);
+el('button','纵向A4',()=>paper.classList.remove('landscape'),g);
+el('button','横向A4',()=>paper.classList.add('landscape'),g);
+const mg=el('select','',null,g);[['窄边距','36px 40px'],['适中边距','72px 76px'],['宽边距','110px 120px']]
+.forEach(([t,v])=>{const o=el('option',t,null,mg);o.value=v});mg.value='72px 76px';
+mg.onchange=()=>paper.style.padding=mg.value;
+g=grp(R);el('span','纸面背景',null,g).className='lab';
+const pbg=el('input','',null,g);pbg.type='color';pbg.value='#ffffff';pbg.style.width='46px';
+pbg.oninput=()=>paper.style.background=pbg.value;
+el('button','背景恢复白色',()=>{paper.style.background='#fff';pbg.value='#ffffff'},g)}
+else if(docTab=='审阅'){let g=grp(R);
+el('button','字数统计',()=>{const t=paper.innerText;alert('字数统计\n总字符：'+t.length+
+'\n汉字：'+(t.match(/[\u4e00-\u9fff]/g)||[]).length+'\n段落：'+paper.querySelectorAll('p,h1,h2,h3,li').length)},g);
+el('button','查找替换',findReplace,g);
+el('button','文字自动排版',autoTypeset,g)}
+else{let g=grp(R);
+[50,75,100,125,150,200].forEach(v=>el('button',v+'%',()=>setZoom(v/100),g));
+el('button','全屏编辑',()=>{if(document.fullscreenElement)document.exitFullscreen();
+else document.documentElement.requestFullscreen().catch(()=>{})},g)}
+const g2=grp(R);
+el('button','💾 导出docx',exportDocx,g2);
+el('button','导出HTML',()=>download(new Blob(['<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(docName)+
+'</title></head><body>'+paper.innerHTML+'</body></html>'],{type:'text/html'}),docName+'.html'),g2);
+el('button','导出TXT',()=>download(new Blob([paper.innerText],{type:'text/plain;charset=utf-8'}),docName+'.txt'),g2);
+el('button','🖨 打印',()=>window.print(),g2)}
+function findReplace(){const a=prompt('查找内容');if(!a)return;const b=prompt('替换为','');if(b==null)return;
+let n=0;const walk=node=>{[...node.childNodes].forEach(c=>{
+if(c.nodeType==3){const parts=c.textContent.split(a);if(parts.length>1){n+=parts.length-1;c.textContent=parts.join(b)}}
+else if(c.nodeType==1)walk(c)})};walk(paper);alert('替换完成，共 '+n+' 处。');updateCount()}
+function autoTypeset(){let paras=[...paper.querySelectorAll('p')];let heads=0,empties=0;
+paras.forEach(p=>{const t=p.textContent.trim();if(!t){p.remove();empties++;return}
+const isHead=t.length<=40&&/^([一二三四五六七八九十]+[、.．]|\d+(\.\d+)*[、.．\s]|第[一二三四五六七八九十\d]+[章节部分])/.test(t);
+if(isHead){heads++;p.style.cssText='text-indent:0;font-weight:800;font-size:1.25em;margin:1em 0 .5em'}
+else p.style.cssText='text-indent:2em;line-height:1.9;margin:.55em 0;text-align:justify'});
+alert('文字自动排版完成：识别标题 '+heads+' 个，删除空段 '+empties+' 个。')}
+async function exportDocx(){try{
+const paras=[...paper.querySelectorAll('p,h1,h2,h3,h4,li')];
+const list=paras.length?paras:[paper];
+const body=list.map(p=>'<w:p><w:r><w:t xml:space="preserve">'+esc(p.innerText||p.textContent)+'</w:t></w:r></w:p>').join('');
+const zip=new JSZip();
+zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+zip.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'</w:body></w:document>');
+download(await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}),docName+'.docx');
+setStatus('已导出 '+docName+'.docx（简版）')}catch(e){alert('导出docx失败：'+e.message)}}
+paper.addEventListener('input',updateCount);
+// ===== 表格模块 =====
+let ROWS=60,COLS=26,selCell=null;
+const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26|0}return s};
+const cellId=(r,c)=>colName(c)+(r+1);
+function buildGrid(keep){const old={};
+if(keep)document.querySelectorAll('#grid td').forEach(td=>{old[td.dataset.id]={f:td.dataset.f||'',html:td.innerHTML,style:td.getAttribute('style')||''}});
+const g=$('grid');g.replaceChildren();
+const hr=el('tr','',null,g);el('th','',null,hr).className='rowh';
+for(let c=0;c<COLS;c++)el('th',colName(c),null,hr);
+for(let r=0;r<ROWS;r++){const tr=el('tr','',null,g);
+el('th',String(r+1),null,tr).className='rowh';
+for(let c=0;c<COLS;c++){const td=el('td','',null,tr);td.dataset.id=cellId(r,c);td.dataset.r=r;td.dataset.c=c;
+td.contentEditable=true;td.spellcheck=false;
+const o=old[td.dataset.id];if(o){td.dataset.f=o.f;td.innerHTML=o.html;if(o.style)td.setAttribute('style',o.style)}
+td.onfocus=()=>selectCell(td);
+td.onblur=()=>{let v=normFormula((td.innerText||td.textContent||'').trim());
+if(!v.startsWith('=')&&/^[0-9.+\-*/()\s%]+(=[A-Za-z]*)?$/.test(v)&&/[+\-*/]/.test(v))
+v='='+v.replace(/=[A-Za-z]*$/,'');
+if(!v.startsWith('=')&&/^(SUM|AVERAGE|MAX|MIN|COUNT|COUNTA|IF|ROUND|ABS|SQRT|POWER|MOD|INT)\(/i.test(v))v='='+v;
+if(v.startsWith('='))td.dataset.f=v;else if(v!=td.dataset.f)td.dataset.f=v;
+recalc()};
+td.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();td.blur();
+const n=cellEl(+td.dataset.r+1,+td.dataset.c);if(n)n.focus()}}}}
+recalc()}
+function cellEl(r,c){return document.querySelector('#grid td[data-id="'+cellId(r,c)+'"]')}
+function selectCell(td){document.querySelectorAll('#grid td.sel').forEach(x=>x.classList.remove('sel'));
+td.classList.add('sel');selCell=td;$('cellRef').textContent=td.dataset.id;
+$('formulaInput').value=td.dataset.f||(td.innerText||td.textContent||'').trim()}
+function rawVal(id){const td=document.querySelector('#grid td[data-id="'+id+'"]');
+if(!td)return 0;const f=td.dataset.f||'';
+if(f.startsWith('=')){const v=evalFormula(f.slice(1),new Set([id]));return isNaN(v)?0:v}
+const n=parseFloat(f);return isNaN(n)?0:n}
+function evalFormula(expr,seen){expr=expr.trim().toUpperCase();
+const fn=expr.match(/^(SUM|AVERAGE|MAX|MIN|COUNT)\(([A-Z]+\d+):([A-Z]+\d+)\)$/);
+if(fn){const parse=id=>{const m=id.match(/^([A-Z]+)(\d+)$/);let c=0;
+for(const ch of m[1])c=c*26+(ch.charCodeAt(0)-64);return[r0(m),c-1]};const r0=m=>+m[2]-1;
+const[r1,c1]=parse(fn[2]),[r2,c2]=parse(fn[3]);const vals=[];
+for(let r=Math.min(r1,r2);r<=Math.max(r1,r2);r++)for(let c=Math.min(c1,c2);c<=Math.max(c1,c2);c++){
+const id=cellId(r,c);if(seen.has(id))continue;const td=document.querySelector('#grid td[data-id="'+id+'"]');
+const raw=td?(td.dataset.f||''):'';if(raw!==''&&!isNaN(parseFloat(raw))||raw.startsWith('='))vals.push(rawVal(id))}
+if(fn[1]=='COUNT')return vals.length;if(!vals.length)return 0;
+if(fn[1]=='SUM')return vals.reduce((a,b)=>a+b,0);
+if(fn[1]=='AVERAGE')return vals.reduce((a,b)=>a+b,0)/vals.length;
+if(fn[1]=='MAX')return Math.max(...vals);return Math.min(...vals)}
+if(!/^[0-9A-Z+\-*/().\s]+$/.test(expr))return NaN;
+const js=expr.replace(/[A-Z]+\d+/g,id=>seen.has(id)?'0':String(rawVal(id)));
+try{const v=Function('"use strict";return('+js+')')();return typeof v=='number'?v:NaN}catch(_){return NaN}}
+function recalc(){document.querySelectorAll('#grid td').forEach(td=>{const f=td.dataset.f||'';
+if(document.activeElement==td)return;
+if(normFormula(f).startsWith('=')){const v=evalFormula(normFormula(f).slice(1),new Set([td.dataset.id]));
+td.textContent=isNaN(v)?'#错误':String(Math.round(v*1e10)/1e10)}
+else if((td.innerText||td.textContent||'').trim()!=f)td.textContent=f});updateCount()}
+$('formulaInput').onkeydown=e=>{if(e.key!='Enter'||!selCell)return;
+selCell.dataset.f=normFormula($('formulaInput').value);recalc();selCell.focus()};
+function renderSheetRibbon(){const R=$('sheetRibbon');R.replaceChildren();let g=grp(R);
+el('button','B 加粗',()=>{if(selCell)selCell.style.fontWeight=selCell.style.fontWeight=='bold'?'':'bold'},g);
+el('button','I 斜体',()=>{if(selCell)selCell.style.fontStyle=selCell.style.fontStyle=='italic'?'':'italic'},g);
+const fc=el('input','',null,g);fc.type='color';fc.title='文字颜色';fc.style.width='42px';
+fc.oninput=()=>{if(selCell)selCell.style.color=fc.value};
+const bg=el('input','',null,g);bg.type='color';bg.value='#fff59d';bg.title='填充色';bg.style.width='42px';
+bg.oninput=()=>{if(selCell)selCell.style.background=bg.value};
+g=grp(R);
+[['⬅ 左对齐','left'],['↔ 居中','center'],['➡ 右对齐','right']]
+.forEach(([t,v])=>el('button',t,()=>{if(selCell)selCell.style.textAlign=v},g));
+g=grp(R);
+el('button','＋加一行',()=>{ROWS++;buildGrid(true)},g);
+el('button','－删一行',()=>{if(ROWS>1){ROWS--;buildGrid(true)}},g);
+el('button','＋加一列',()=>{COLS++;buildGrid(true)},g);
+el('button','－删一列',()=>{if(COLS>1){COLS--;buildGrid(true)}},g);
+el('button','清空表格',()=>{if(confirm('清空全部单元格？')){ROWS=60;COLS=26;buildGrid(false)}},g);
+g=grp(R);
+el('button','💾 导出xlsx',exportXlsx,g);
+el('button','导出csv',exportCsv,g)}
+function sheetAOA(){const rows=[];
+for(let r=0;r<ROWS;r++){const row=[];let any=false;
+for(let c=0;c<COLS;c++){const td=cellEl(r,c);const v=td?(td.innerText||td.textContent||'').trim():'';
+row.push(v);if(v)any=true}if(any)rows.push(row)}return rows}
+function exportXlsx(){try{const ws=XLSX.utils.aoa_to_sheet(sheetAOA());
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
+XLSX.writeFile(wb,sheetName+'.xlsx');setStatus('已导出 '+sheetName+'.xlsx')}
+catch(e){alert('导出xlsx失败：'+e.message)}}
+function exportCsv(){const csv=sheetAOA().map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),sheetName+'.csv')}
+function loadSheetAOA(aoa){ROWS=Math.max(60,aoa.length);
+COLS=Math.max(26,...aoa.map(r=>r.length));buildGrid(false);
+aoa.forEach((row,r)=>row.forEach((v,c)=>{const td=cellEl(r,c);
+if(td&&v!=null&&v!==''){td.dataset.f=String(v);td.textContent=String(v)}}));recalc()}
+buildGrid(false);
+// ===== 演示模块 =====
+const SLIDE_THEMES=[['#ffffff','#222222'],['#1f3a5f','#ffffff'],['#c0392b','#ffffff'],['#1f6a52','#ffffff'],
+['#5b3a8e','#ffffff'],['#0e7c86','#ffffff'],['#fdf3e7','#6b3a10'],['#fdf0f4','#7a2447'],
+['#1c1c1e','#f5d67b'],['#eaf2fa','#14508c'],['#f2f7e8','#3d5a14'],['#fff8e1','#7a5b00']];
+let slides=[{title:'晓寒办公演示',body:'第一条要点\n第二条要点\n第三条要点',theme:1}],slideIdx=0;
+function renderSlides(){const list=$('slideList');list.replaceChildren();
+slides.forEach((s,i)=>{const t=el('div','',()=>{saveSlide();slideIdx=i;renderSlides()},list);
+t.className='thumb'+(i==slideIdx?' on':'');
+t.style.background=SLIDE_THEMES[s.theme][0];t.style.color=SLIDE_THEMES[s.theme][1];
+el('b',(i+1)+'. '+(s.title||'无标题'),null,t);
+el('div',(s.body||'').split('\n')[0]||'',null,t)});
+const s=slides[slideIdx];
+$('slideTitle').value=s.title;$('slideBody').value=s.body;
+const cv=$('slideCanvas');cv.style.background=SLIDE_THEMES[s.theme][0];cv.style.color=SLIDE_THEMES[s.theme][1];
+updateCount()}
+function saveSlide(){if(!slides[slideIdx])return;
+slides[slideIdx].title=$('slideTitle').value;slides[slideIdx].body=$('slideBody').value}
+$('slideTitle').oninput=()=>{saveSlide();renderSlideThumbsOnly()};
+$('slideBody').oninput=()=>{saveSlide();renderSlideThumbsOnly()};
+function renderSlideThumbsOnly(){const t=$('slideList').children[slideIdx];if(!t)return;
+t.querySelector('b').textContent=(slideIdx+1)+'. '+(slides[slideIdx].title||'无标题');
+t.querySelector('div').textContent=(slides[slideIdx].body||'').split('\n')[0]||''}
+function renderSlideRibbon(){const R=$('slideRibbon');R.replaceChildren();let g=grp(R);
+el('button','＋新增页',()=>{saveSlide();slides.splice(slideIdx+1,0,{title:'新幻灯片',body:'',theme:slides[slideIdx].theme});
+slideIdx++;renderSlides()},g);
+el('button','删除页',()=>{if(slides.length<=1){alert('至少保留一页。');return}
+slides.splice(slideIdx,1);slideIdx=Math.max(0,slideIdx-1);renderSlides()},g);
+el('button','⬆ 上移',()=>{if(slideIdx>0){saveSlide();[slides[slideIdx-1],slides[slideIdx]]=[slides[slideIdx],slides[slideIdx-1]];slideIdx--;renderSlides()}},g);
+el('button','⬇ 下移',()=>{if(slideIdx<slides.length-1){saveSlide();[slides[slideIdx+1],slides[slideIdx]]=[slides[slideIdx],slides[slideIdx+1]];slideIdx++;renderSlides()}},g);
+g=grp(R);el('span','主题色',null,g).className='lab';
+SLIDE_THEMES.forEach((t,i)=>{const b=el('button','',()=>{saveSlide();slides[slideIdx].theme=i;renderSlides()},g);
+b.title='主题'+(i+1);b.style.cssText='width:26px;height:26px;border-radius:50%;background:'+t[0]+';border:2px solid '+t[1]+';padding:0'});
+g=grp(R);
+el('button','▶ 放映',present,g);
+el('button','💾 导出HTML',exportSlides,g)}
+function present(){saveSlide();let i=slideIdx;const box=$('present');box.hidden=false;
+const draw=()=>{const s=slides[i];box.style.background=SLIDE_THEMES[s.theme][0];
+box.style.color=SLIDE_THEMES[s.theme][1];$('presentTitle').textContent=s.title;
+$('presentBody').textContent=s.body;$('presentNo').textContent=(i+1)+' / '+slides.length};
+draw();if(box.requestFullscreen)box.requestFullscreen().catch(()=>{});
+box.onclick=()=>{if(i<slides.length-1){i++;draw()}};
+box._key=e=>{if(['ArrowRight','ArrowDown',' '].includes(e.key)){e.preventDefault();if(i<slides.length-1){i++;draw()}}
+else if(['ArrowLeft','ArrowUp'].includes(e.key)){if(i>0){i--;draw()}}
+else if(e.key=='Escape')endPresent()};
+document.addEventListener('keydown',box._key,true)}
+function endPresent(){const box=$('present');box.hidden=true;
+if(box._key)document.removeEventListener('keydown',box._key,true);
+if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!$('present').hidden)endPresent()});
+function exportSlides(){saveSlide();
+const secs=slides.map(s=>'<section style="background:'+SLIDE_THEMES[s.theme][0]+';color:'+SLIDE_THEMES[s.theme][1]+
+';min-height:92vh;padding:8vh 9vw;box-sizing:border-box"><h1 style="font-size:52px">'+esc(s.title)+
+'</h1><div style="font-size:28px;line-height:1.8;white-space:pre-wrap">'+esc(s.body)+'</div></section>').join('');
+download(new Blob(['<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(slideName)+
+'</title></head><body style="margin:0;font-family:sans-serif">'+secs+'</body></html>'],{type:'text/html'}),slideName+'.html')}
+// ===== PDF模块 =====
+let pdfDoc=null,pdfPage=1,pdfScale=1.4,inkColor='#e5362b',inkWidth=3;
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=
+'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+async function renderPdf(){if(!pdfDoc)return;const page=await pdfDoc.getPage(pdfPage);
+const vp=page.getViewport({scale:pdfScale});const c=$('pdfCanvas'),ink=$('pdfInk');
+c.width=vp.width;c.height=vp.height;ink.width=vp.width;ink.height=vp.height;
+ink.style.width=vp.width+'px';ink.style.height=vp.height+'px';
+await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+setStatus('PDF 第 '+pdfPage+' / '+pdfDoc.numPages+' 页');updateCount()}
+function renderPdfRibbon(){const R=$('pdfRibbon');R.replaceChildren();let g=grp(R);
+el('button','📂 打开PDF',()=>$('fileInput').click(),g);
+el('button','⬅ 上一页',()=>{if(pdfDoc&&pdfPage>1){pdfPage--;renderPdf()}},g);
+el('button','下一页 ➡',()=>{if(pdfDoc&&pdfPage<pdfDoc.numPages){pdfPage++;renderPdf()}},g);
+const pg=el('input','',null,g);pg.type='number';pg.min=1;pg.value=1;pg.style.width='70px';
+pg.setAttribute('aria-label','页码');
+el('button','跳转',()=>{if(!pdfDoc)return;pdfPage=Math.min(pdfDoc.numPages,Math.max(1,+pg.value||1));renderPdf()},g);
+g=grp(R);
+el('button','放大',()=>{pdfScale=Math.min(4,pdfScale*1.2);renderPdf()},g);
+el('button','缩小',()=>{pdfScale=Math.max(.4,pdfScale/1.2);renderPdf()},g);
+g=grp(R);el('span','批注画笔',null,g).className='lab';
+const ic=el('input','',null,g);ic.type='color';ic.value=inkColor;ic.style.width='42px';
+ic.oninput=()=>inkColor=ic.value;
+const iw=el('input','',null,g);iw.type='range';iw.min=1;iw.max=12;iw.value=inkWidth;iw.style.width='90px';
+iw.oninput=()=>inkWidth=+iw.value;
+el('button','清除批注',()=>{const ink=$('pdfInk');
+ink.getContext('2d').clearRect(0,0,ink.width,ink.height)},g)}
+(()=>{const ink=$('pdfInk');let drawing=false,last=null;
+const pos=e=>{const r=ink.getBoundingClientRect();
+return[(e.clientX-r.left)*ink.width/r.width,(e.clientY-r.top)*ink.height/r.height]};
+ink.onpointerdown=e=>{drawing=true;last=pos(e);ink.setPointerCapture(e.pointerId)};
+ink.onpointermove=e=>{if(!drawing)return;const p=pos(e),ctx=ink.getContext('2d');
+ctx.strokeStyle=inkColor;ctx.lineWidth=inkWidth;ctx.lineCap='round';
+ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();last=p};
+ink.onpointerup=ink.onpointercancel=()=>drawing=false})();
+// ===== 打开文件分发 =====
+$('openBtn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=async()=>{const f=$('fileInput').files[0];$('fileInput').value='';
+if(f)openFile(f)};
+async function openFile(f){const ext=f.name.split('.').pop().toLowerCase();
+const base=f.name.replace(/\.[^.]+$/,'');setStatus('正在打开 '+f.name+' …');
+try{
+if(['docx','txt','md','html','png','jpg','jpeg','gif','webp'].includes(ext)){
+docName=base;showMod('doc');
+if(ext=='docx'){const r=await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()});
+paper.innerHTML=r.value||'<p></p>'}
+else if(['png','jpg','jpeg','gif','webp'].includes(ext)){
+paper.innerHTML='<p><img src="'+URL.createObjectURL(f)+'"></p>'}
+else if(ext=='html'){const d=new DOMParser().parseFromString(await f.text(),'text/html');
+d.querySelectorAll('script,iframe,object,embed,link').forEach(n=>n.remove());
+paper.replaceChildren(...d.body.childNodes)}
+else{const t=await f.text();paper.replaceChildren();
+t.split(/\n+/).forEach(line=>{const p=el('p',line,null,paper)})}
+addRecent(f.name,'doc')}
+else if(['xlsx','xls','csv'].includes(ext)){sheetName=base;showMod('sheet');
+const wb=ext=='csv'?XLSX.read(await f.text(),{type:'string'}):XLSX.read(await f.arrayBuffer());
+loadSheetAOA(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}));
+addRecent(f.name,'sheet')}
+else if(ext=='pptx'){slideName=base;showMod('slide');
+const zip=await JSZip.loadAsync(await f.arrayBuffer());
+const names=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n))
+.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+if(!names.length)throw Error('pptx 里没有幻灯片');
+slides=[];
+for(const n of names){const xml=await zip.file(n).async('string');
+const texts=[...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]);
+slides.push({title:texts[0]||'无标题',body:texts.slice(1).join('\n'),theme:1})}
+slideIdx=0;renderSlides();addRecent(f.name,'slide')}
+else if(ext=='pdf'){showMod('pdf');
+pdfDoc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+pdfPage=1;await renderPdf();addRecent(f.name,'pdf')}
+else if(ext=='doc'){alert('旧版 .doc 二进制格式不支持，请在 WPS/Word 里另存为 .docx 再打开。');return}
+else{alert('暂不支持 .'+ext+' 格式。支持 docx、xlsx、csv、pptx、pdf、txt、图片。');return}
+setStatus('已打开 '+f.name);updateCount()}
+catch(e){alert('打开失败：'+e.message+'\n请检查网络（解析组件需联网加载）或换个文件。');setStatus('打开失败')}}
+// ===== 新建 =====
+$('newDoc').onclick=()=>{docName='未命名文档';paper.innerHTML='<h1>标题</h1><p>正文……</p>';
+showMod('doc');addRecent(docName,'doc');paper.focus()};
+$('newSheet').onclick=()=>{sheetName='未命名表格';ROWS=60;COLS=26;buildGrid(false);
+showMod('sheet');addRecent(sheetName,'sheet')};
+$('newSlide').onclick=()=>{slideName='未命名演示';
+slides=[{title:'标题',body:'要点一\n要点二',theme:1}];slideIdx=0;renderSlides();
+showMod('slide');addRecent(slideName,'slide')};
+$('newPdf').onclick=()=>$('fileInput').click();
+// ===== 状态栏计数 / 快捷键 =====
+function updateCount(){const c=$('stCount');
+if(curMod=='doc')c.textContent='字数 '+paper.innerText.replace(/\s/g,'').length;
+else if(curMod=='sheet'){let n=0;document.querySelectorAll('#grid td').forEach(td=>{if(td.dataset.f)n++});
+c.textContent='已填单元格 '+n+' 个 · '+ROWS+'行×'+COLS+'列'}
+else if(curMod=='slide')c.textContent='第 '+(slideIdx+1)+' / '+slides.length+' 页';
+else if(curMod=='pdf')c.textContent=pdfDoc?('第 '+pdfPage+' / '+pdfDoc.numPages+' 页'):'未打开PDF';
+else c.textContent=''}
+document.addEventListener('keydown',e=>{
+const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+if(e.altKey&&['1','2','3','4','5'].includes(e.key)){e.preventDefault();
+showMod(['home','doc','sheet','slide','pdf'][+e.key-1]);return}
+if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
+if(k=='o'){e.preventDefault();$('fileInput').click()}
+else if(k=='s'){e.preventDefault();
+if(curMod=='doc')exportDocx();else if(curMod=='sheet')exportXlsx();
+else if(curMod=='slide')exportSlides();else setStatus('当前模块无导出文件')}
+else if(k=='p'&&curMod=='doc'){e.preventDefault();window.print()}
+else if(k=='f'&&curMod=='doc'&&!typing){e.preventDefault();findReplace()}});
+// ===== 初始化 =====
+renderDocTabs();renderDocRibbon();renderSheetRibbon();renderSlideRibbon();renderPdfRibbon();
+renderSlides();showMod('home');
+</script>
+<style>
+#docTabsBar{display:flex;gap:4px;align-items:center;padding:4px 8px;background:color-mix(in srgb,var(--main) 12%,var(--card));border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+#docTabsBar .dtab{padding:6px 12px;border-radius:8px 8px 0 0;background:var(--card);border:1px solid var(--line);cursor:pointer}
+#docTabsBar .dtab.on{background:var(--main);color:#fff;font-weight:700}
+#docTabsBar .dtab .x{margin-left:8px;opacity:.8}
+.tplGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.tpl{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);cursor:pointer;text-align:center}
+.tpl:hover{border-color:var(--main);transform:translateY(-2px)}
+.tpl .ic{font-size:34px}
+table.recentTbl{width:100%;border-collapse:collapse;background:var(--card)}
+table.recentTbl th,table.recentTbl td{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+#sheetTabs{display:flex;gap:4px;padding:5px 8px;background:var(--card);border-top:1px solid var(--line);flex-wrap:wrap}
+#sheetTabs button.on{background:var(--main);color:#fff;font-weight:700}
+.ribbonTabs{display:flex;gap:2px;padding:4px 8px 0;background:color-mix(in srgb,var(--main) 8%,var(--card));overflow-x:auto;white-space:nowrap}
+.ribbonTabs button{border-radius:8px 8px 0 0}
+.ribbonTabs button.on{background:var(--main);color:#fff;font-weight:700}
+.grp{border-right:1px dashed var(--line);padding-right:8px;margin-right:2px}
+.grp .glab{display:block;font-size:11px;opacity:.65;text-align:center;margin-top:2px}
+#ruler{height:18px;background:repeating-linear-gradient(90deg,#bbb 0 1px,transparent 1px 40px);margin:0 auto 4px;max-width:820px;position:relative}
+#paper.gridlines{background-image:linear-gradient(#e5e7eb 1px,transparent 1px),linear-gradient(90deg,#e5e7eb 1px,transparent 1px);background-size:28px 28px}
+body.eye #paper{background:#e8f3e8!important}
+#wmOverlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+#wmOverlay span{position:absolute;transform:rotate(-30deg);font-size:42px;opacity:.12;font-weight:800;white-space:nowrap}
+#docWork{position:relative}
+.commentMark{background:#fff3b0;border-bottom:2px dashed #d97706;cursor:help}
+#grid.freeze th{position:sticky;top:0;background:var(--card);z-index:3}
+#grid.freeze td:first-child,#grid.freeze th:first-child{position:sticky;left:0;background:var(--card);z-index:2}
+.slideExtra{position:absolute;border:2px solid var(--main);border-radius:8px;padding:8px;background:rgba(255,255,255,.85);color:#222;cursor:move;max-width:60%}
+#slideCanvas{position:relative;overflow:hidden}
+#slideNotes{width:100%;min-height:56px;margin-top:8px}
+@keyframes slideFade{from{opacity:0}to{opacity:1}}
+@keyframes slidePush{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes slideZoom{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+#chartModal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:flex;align-items:center;justify-content:center}
+#chartModal .box{background:#fff;border-radius:14px;padding:16px;max-width:92vw}
+.pdfNote{position:absolute;background:#fff3b0;border:1px solid #d97706;border-radius:6px;padding:4px 8px;font-size:14px;color:#222;z-index:6;cursor:move}
+#pdfStage{position:relative;display:inline-block}
+@media print{#docTabsBar,#sheetTabs{display:none!important}}
+</style>
+<script>
+/* ===== 晓寒办公 v2.0.0 高还原增强层 ===== */
+// ---- 多标签页 ----
+let openTabs=[],tabSeq=0,curTabId=null;
+const tabsBar=document.createElement('div');tabsBar.id='docTabsBar';
+$('titlebar').after(tabsBar);
+function snapshotCur(mod){
+ if(mod=='doc')return{html:paper.innerHTML,name:docName};
+ if(mod=='sheet'){const d={};document.querySelectorAll('#grid td').forEach(td=>{if(td.dataset.f||td.getAttribute('style'))d[td.dataset.id]={f:td.dataset.f||'',style:td.getAttribute('style')||''}});return{data:d,name:sheetName,rows:ROWS,cols:COLS}}
+ if(mod=='slide'){saveSlide();return{slides:JSON.parse(JSON.stringify(slides)),idx:slideIdx,name:slideName}}
+ return{name:'PDF文档'}}
+function restoreSnap(t){const s=t.snap;if(!s)return;
+ if(t.mod=='doc'){docName=s.name;paper.innerHTML=s.html;showMod('doc')}
+ else if(t.mod=='sheet'){sheetName=s.name;ROWS=s.rows||100;COLS=s.cols||26;buildGrid(false);
+  Object.entries(s.data||{}).forEach(([id,v])=>{const td=document.querySelector('#grid td[data-id="'+id+'"]');if(td){td.dataset.f=v.f;if(v.style)td.setAttribute('style',v.style)}});recalc();showMod('sheet')}
+ else if(t.mod=='slide'){slideName=s.name;slides=s.slides;slideIdx=s.idx||0;renderSlides();showMod('slide')}
+ else showMod(t.mod);updateCount()}
+function renderTabsBar(){tabsBar.replaceChildren();
+ const home=document.createElement('button');home.textContent='🏠 首页';home.onclick=()=>showMod('home');tabsBar.append(home);
+ openTabs.forEach(t=>{const d=document.createElement('span');d.className='dtab'+(t.id==curTabId?' on':'');
+  d.textContent=({doc:'📄 ',sheet:'📊 ',slide:'📽 ',pdf:'📕 '}[t.mod]||'')+t.title;
+  d.onclick=()=>{saveCurTab();curTabId=t.id;restoreSnap(t);renderTabsBar()};
+  const x=document.createElement('span');x.className='x';x.textContent='✕';x.title='关闭标签';
+  x.onclick=e=>{e.stopPropagation();openTabs=openTabs.filter(y=>y.id!=t.id);
+   if(curTabId==t.id){curTabId=openTabs.length?openTabs[openTabs.length-1].id:null;
+    if(curTabId)restoreSnap(openTabs.find(y=>y.id==curTabId));else showMod('home')}
+   renderTabsBar()};
+  d.append(x);tabsBar.append(d)});
+ const add=document.createElement('button');add.textContent='＋ 新建';add.title='新建文字文档标签';
+ add.onclick=()=>$('newDoc').click();tabsBar.append(add)}
+function saveCurTab(){const t=openTabs.find(y=>y.id==curTabId);if(t&&t.mod==curMod)t.snap=snapshotCur(t.mod)}
+function newTab(mod,title){saveCurTab();const t={id:++tabSeq,mod,title,snap:null};
+ openTabs.push(t);curTabId=t.id;renderTabsBar();return t}
+renderTabsBar();
+// 自动保存
+setInterval(()=>{try{saveCurTab();
+ localStorage.setItem('xhbg-autosave',JSON.stringify({doc:paper.innerHTML,docName,
+ slides,slideName,time:new Date().toLocaleString('zh-CN')}))}catch(_){}},15000);
+// ---- 首页增强：侧栏 + 模板 + 最近表格 + 回收站 ----
+const side=$('side');
+[['recent','🕘 最近'],['mine','🗂 我的文档'],['trash','🗑 回收站']].forEach(([m,t])=>{
+ const b=document.createElement('button');b.textContent=t;b.dataset.mod='home';
+ b.onclick=()=>{showMod('home');setTimeout(()=>{const elx=$(m=='trash'?'trashSec':m=='mine'?'mineSec':'recentSec');
+  if(elx)elx.scrollIntoView({behavior:'smooth'})},50)};side.append(b)});
+const homeWork=document.querySelector('#mod-home .work');
+const tplSec=document.createElement('div');
+tplSec.innerHTML='<h2>模板库（点击生成带内容文档）</h2>';
+const tplGrid=document.createElement('div');tplGrid.className='tplGrid';tplSec.append(tplGrid);
+homeWork.append(tplSec);
+const TEMPLATES=[
+ ['🧑‍💼','个人简历','doc',()=>{docName='个人简历';paper.innerHTML='<h1 style="text-align:center">个人简历</h1><p><b>姓名：</b>韩晓寒　<b>电话：</b>　<b>邮箱：</b>710013903@qq.com</p><h2>教育背景</h2><p>学校 / 专业 / 时间</p><h2>工作经历</h2><p>公司 / 职位 / 主要成绩</p><h2>技能特长</h2><p>办公软件、软件开发、视频制作</p><h2>自我评价</h2><p>认真负责，学习能力强。</p>';showMod('doc')}],
+ ['📜','合同协议','doc',()=>{docName='合同协议';paper.innerHTML='<h1 style="text-align:center">合作协议</h1><p>甲方：＿＿＿＿＿＿　乙方：＿＿＿＿＿＿</p><p>一、合作内容：双方就＿＿＿＿＿＿事项达成一致。</p><p>二、合作期限：自＿＿年＿＿月＿＿日至＿＿年＿＿月＿＿日。</p><p>三、费用与支付：＿＿＿＿＿＿</p><p>四、违约责任：＿＿＿＿＿＿</p><p>甲方签字：＿＿＿＿　乙方签字：＿＿＿＿　日期：＿＿＿＿</p>';showMod('doc')}],
+ ['🗓','工作周报','doc',()=>{docName='工作周报';paper.innerHTML='<h1>工作周报</h1><p>部门：＿＿　姓名：＿＿　周期：＿＿</p><h2>一、本周完成</h2><p>1. </p><p>2. </p><h2>二、进行中</h2><p>1. </p><h2>三、下周计划</h2><p>1. </p><h2>四、需要协调</h2><p>无</p>';showMod('doc')}],
+ ['📝','会议纪要','doc',()=>{docName='会议纪要';paper.innerHTML='<h1>会议纪要</h1><p>时间：＿＿　地点：＿＿　主持：＿＿　参会：＿＿</p><h2>会议议题</h2><p>1. </p><h2>讨论结论</h2><p>1. </p><h2>待办事项</h2><table><tr><td>事项</td><td>负责人</td><td>截止时间</td></tr><tr><td></td><td></td><td></td></tr></table>';showMod('doc')}],
+ ['💰','家庭预算表','sheet',()=>{sheetName='家庭预算表';ROWS=100;COLS=26;buildGrid(false);
+   loadSheetAOA([['项目','预算','实际','差额'],['工资收入',8000,8000,'=C2-B2'],['房租',2000,2000,'=C3-B3'],['餐饮',1500,1320,'=C4-B4'],['交通',500,430,'=C5-B5'],['合计','=SUM(B2:B5)','=SUM(C2:C5)','=SUM(D2:D5)']]);showMod('sheet')}],
+ ['🧾','报价单','sheet',()=>{sheetName='报价单';ROWS=100;COLS=26;buildGrid(false);
+   loadSheetAOA([['产品','单价','数量','金额'],['产品A',100,2,'=B2*C2'],['产品B',250,1,'=B3*C3'],['合计','','','=SUM(D2:D3)']]);showMod('sheet')}],
+ ['📈','工作汇报演示','slide',()=>{slideName='工作汇报';slides=[
+   {title:'工作汇报',body:'汇报人：韩晓寒\n日期：'+new Date().toLocaleDateString('zh-CN'),theme:1},
+   {title:'本期成果',body:'成果一\n成果二\n成果三',theme:3},
+   {title:'数据一览',body:'完成率 95%\n满意度 98%',theme:5},
+   {title:'下期计划',body:'计划一\n计划二',theme:2}];slideIdx=0;renderSlides();showMod('slide')}],
+ ['🎓','教学课件演示','slide',()=>{slideName='教学课件';slides=[
+   {title:'课程标题',body:'主讲：韩晓寒',theme:3},
+   {title:'学习目标',body:'目标一\n目标二',theme:1},
+   {title:'重点讲解',body:'知识点一\n知识点二',theme:5},
+   {title:'课堂练习',body:'练习题一\n练习题二',theme:2}];slideIdx=0;renderSlides();showMod('slide')}]
+];
+TEMPLATES.forEach(([ic,t,mod,fn])=>{const d=document.createElement('div');d.className='tpl';
+ d.innerHTML='<div class="ic">'+ic+'</div><b>'+t+'</b><div>'+({doc:'文字模板',sheet:'表格模板',slide:'演示模板'}[mod])+'</div>';
+ d.onclick=()=>{fn();newTab(mod,t);addRecent(t,mod)};tplGrid.append(d)});
+const recentSec=document.createElement('div');recentSec.id='recentSec';
+recentSec.innerHTML='<h2>最近文档（表格）</h2>';homeWork.append(recentSec);
+const mineSec=document.createElement('div');mineSec.id='mineSec';
+mineSec.innerHTML='<h2>我的文档</h2><p>本机自动保存的文档与最近文档都在这里，数据只存在这台设备的浏览器里。</p>';
+const mineInfo=document.createElement('div');mineSec.append(mineInfo);homeWork.append(mineSec);
+const trashSec=document.createElement('div');trashSec.id='trashSec';
+trashSec.innerHTML='<h2>回收站</h2>';const trashList=document.createElement('div');
+trashSec.append(trashList);homeWork.append(trashSec);
+const getLS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}catch(_){return d}};
+const setLS=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+function renderTrash(){const tr=getLS('xhbg-trash',[]);trashList.replaceChildren();
+ if(!tr.length){trashList.textContent='回收站是空的。';return}
+ tr.forEach((x,i)=>{const d=document.createElement('div');
+  d.textContent=x.name+'（删除于 '+x.time+'）';
+  const r=document.createElement('button');r.textContent='恢复';
+  r.onclick=()=>{const rec=getLS('xhbg-recent',[]);rec.unshift(x.item);setLS('xhbg-recent',rec);
+   tr.splice(i,1);setLS('xhbg-trash',tr);renderRecent();renderTrash()};
+  const del=document.createElement('button');del.textContent='彻底删除';
+  del.onclick=()=>{if(confirm('彻底删除「'+x.name+'」？')){tr.splice(i,1);setLS('xhbg-trash',tr);renderTrash()}};
+  d.append(r,del);trashList.append(d)})}
+function renderRecent(){const r=getLS('xhbg-recent',[]);
+ const box=$('recentList');box.replaceChildren();
+ const tbl=document.createElement('table');tbl.className='recentTbl';
+ tbl.innerHTML='<tr><th>名称</th><th>类型</th><th>修改时间</th><th>大小</th><th>操作</th></tr>';
+ if(!r.length){const tr=document.createElement('tr');
+  tr.innerHTML='<td colspan="5">暂无最近文档。新建或打开一个文件后会记录在这里。</td>';tbl.append(tr)}
+ r.forEach((x,i)=>{const tr=document.createElement('tr');
+  const type={doc:'文字',sheet:'表格',slide:'演示',pdf:'PDF'}[x.mod]||x.mod;
+  [x.name,type,x.time||'',x.size||'—'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+  const ops=document.createElement('td');
+  const open=document.createElement('button');open.textContent='打开';
+  open.onclick=()=>{newTab(x.mod,x.name);showMod(x.mod)};
+  const ren=document.createElement('button');ren.textContent='重命名';
+  ren.onclick=()=>{const n=prompt('新名称',x.name);if(n){r[i].name=n;setLS('xhbg-recent',r);renderRecent()}};
+  const del=document.createElement('button');del.textContent='删除';
+  del.onclick=()=>{const tr2=getLS('xhbg-trash',[]);
+   tr2.unshift({name:x.name,time:new Date().toLocaleString('zh-CN'),item:x});
+   setLS('xhbg-trash',tr2);r.splice(i,1);setLS('xhbg-recent',r);renderRecent();renderTrash()};
+  ops.append(open,ren,del);tr.append(ops);tbl.append(tr)});
+ box.append(tbl);
+ const auto=getLS('xhbg-autosave',null);
+ mineInfo.textContent=auto?('自动保存：'+(auto.docName||'文档')+'，保存于 '+(auto.time||'')+'（打开文字模块可继续编辑当前内容）'):'暂无自动保存记录，编辑后每15秒自动保存。'}
+renderRecent();renderTrash();
+</script>
+<script>
+/* ===== v2 文字模块完整Ribbon ===== */
+docTabsDef.splice(0,docTabsDef.length,'文件','开始','插入','页面布局','引用','审阅','视图');
+docTab='开始';
+let painterStyle=null,comments=[];
+function grpLab(g,t){const s=document.createElement('span');s.className='glab';s.textContent=t;g.append(s)}
+function renderDocRibbon(){const R=$('docRibbon');R.replaceChildren();
+ if(docTab=='文件'){let g=grp(R);
+  el('button','📄 新建',()=>$('newDoc').click(),g);
+  el('button','📂 打开',()=>$('fileInput').click(),g);
+  el('button','💾 保存docx',exportDocx,g);
+  el('button','另存为HTML',()=>download(new Blob(['<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(docName)+'</title></head><body>'+paper.innerHTML+'</body></html>'],{type:'text/html'}),docName+'.html'),g);
+  el('button','另存为TXT',()=>download(new Blob([paper.innerText],{type:'text/plain;charset=utf-8'}),docName+'.txt'),g);
+  g=grp(R);
+  el('button','🖨 打印/导出PDF',()=>window.print(),g);
+  el('button','重命名文档',()=>{const n=prompt('文档名称',docName);if(n){docName=n;addRecent(n,'doc');setStatus('已重命名为 '+n)}},g);
+  el('button','关闭回首页',()=>{saveCurTab();showMod('home')},g);
+  grpLab(g,'文件')}
+ else if(docTab=='开始'){let g=grp(R);
+  el('button','📋 粘贴',async()=>{try{const t=await navigator.clipboard.readText();exec('insertText',t)}catch(_){alert('浏览器不允许直接读取剪贴板，请用 Ctrl+V 粘贴。')}},g);
+  el('button','✂ 剪切',()=>exec('cut'),g);
+  el('button','⧉ 复制',()=>exec('copy'),g);
+  el('button','🖌 格式刷',()=>{const sel=getSelection();
+   if(sel.rangeCount){const n=sel.anchorNode.parentElement;const cs=getComputedStyle(n);
+    painterStyle={fontWeight:cs.fontWeight,fontStyle:cs.fontStyle,color:cs.color,fontSize:cs.fontSize};
+    setStatus('格式刷已取样，选中目标文字后点「应用格式刷」')}},g);
+  el('button','应用格式刷',()=>{if(!painterStyle){alert('先选中源文字点「格式刷」取样。');return}
+   const sel=getSelection();if(!sel.rangeCount||sel.isCollapsed){alert('请先选中目标文字。');return}
+   const span=document.createElement('span');Object.assign(span.style,painterStyle);
+   try{sel.getRangeAt(0).surroundContents(span)}catch(_){exec('insertHTML','<span style="font-weight:'+painterStyle.fontWeight+';color:'+painterStyle.color+'">'+esc(sel.toString())+'</span>')}
+   updateCount()},g);
+  grpLab(g,'剪贴板');
+  g=grp(R);
+  const font=el('select','',null,g);
+  ['宋体','黑体','微软雅黑','楷体','仿宋','华文行楷','隶书','幼圆','Arial','Times New Roman','Georgia','Verdana']
+  .forEach(f=>{const o=el('option',f,null,font);o.value=f});
+  font.onchange=()=>exec('fontName',font.value);
+  const size=el('select','',null,g);
+  [9,10,11,12,14,16,18,20,22,24,26,28,32,36,40,48,60,72].forEach(s=>{const o=el('option',s+'px',null,size);o.value=s});
+  size.value=16;
+  size.onchange=()=>{paper.focus();document.execCommand('fontSize',false,7);
+   paper.querySelectorAll('font[size="7"]').forEach(n=>{n.removeAttribute('size');n.style.fontSize=size.value+'px'})};
+  el('button','A+ 增大字号',()=>{size.selectedIndex=Math.min(size.options.length-1,size.selectedIndex+1);size.onchange()},g);
+  el('button','A- 减小字号',()=>{size.selectedIndex=Math.max(0,size.selectedIndex-1);size.onchange()},g);
+  [['B 加粗','bold'],['I 斜体','italic'],['U 下划线','underline'],['S 删除线','strikeThrough'],
+   ['x² 上标','superscript'],['x₂ 下标','subscript']]
+  .forEach(([t,c])=>el('button',t,()=>exec(c),g));
+  const fc=el('input','',null,g);fc.type='color';fc.title='字体颜色';fc.style.width='42px';
+  fc.oninput=()=>exec('foreColor',fc.value);
+  const hl=el('input','',null,g);hl.type='color';hl.value='#fff59d';hl.title='高亮颜色';hl.style.width='42px';
+  hl.oninput=()=>exec('hiliteColor',hl.value);
+  el('button','清除格式',()=>exec('removeFormat'),g);
+  grpLab(g,'字体');
+  g=grp(R);
+  el('button','• 项目符号',()=>exec('insertUnorderedList'),g);
+  el('button','1. 编号',()=>exec('insertOrderedList'),g);
+  el('button','多级列表',()=>exec('insertHTML','<ol><li>一级<ol><li>二级<ol><li>三级</li></ol></li></ol></li><li>一级</li></ol><p></p>'),g);
+  el('button','⇥ 增加缩进',()=>exec('indent'),g);
+  el('button','⇤ 减少缩进',()=>exec('outdent'),g);
+  [['⬅ 左对齐','justifyLeft'],['↔ 居中','justifyCenter'],['➡ 右对齐','justifyRight'],['☰ 两端对齐','justifyFull']]
+  .forEach(([t,c])=>el('button',t,()=>exec(c),g));
+  const lh=el('select','',null,g);
+  [1,1.15,1.5,1.9,2.5,3].forEach(v=>{const o=el('option','行距'+v,null,lh);o.value=v});
+  lh.value=1.9;lh.onchange=()=>paper.style.lineHeight=lh.value;
+  el('button','边框',()=>{const sel=getSelection();const n=sel.rangeCount?sel.anchorNode.parentElement:null;
+   const blk=n?n.closest('p,h1,h2,h3,li,td'):null;if(blk)blk.style.border=blk.style.border?'':'1px solid #888'},g);
+  const sh=el('input','',null,g);sh.type='color';sh.value='#eef2f7';sh.title='底纹颜色';sh.style.width='42px';
+  sh.oninput=()=>{const sel=getSelection();const n=sel.rangeCount?sel.anchorNode.parentElement:null;
+   const blk=n?n.closest('p,h1,h2,h3,li,td'):null;if(blk)blk.style.background=sh.value};
+  grpLab(g,'段落');
+  g=grp(R);
+  [['标题1','h1'],['标题2','h2'],['标题3','h3'],['正文','p'],['引用','blockquote']]
+  .forEach(([t,tag])=>el('button',t,()=>exec('formatBlock',tag),g));
+  el('button','撤销',()=>exec('undo'),g);el('button','重做',()=>exec('redo'),g);
+  grpLab(g,'样式')}
+ else if(docTab=='插入'){let g=grp(R);
+  el('button','分页符',()=>exec('insertHTML','<hr style="border:none;border-top:2px dashed #999"><p style="text-align:center;opacity:.6">— 分页 —</p><p></p>'),g);
+  el('button','▦ 插入表格',insertDocTable,g);
+  const imgIn=el('input','',null,g);imgIn.type='file';imgIn.accept='image/*';imgIn.hidden=true;
+  el('button','🖼 插入图片',()=>imgIn.click(),g);
+  imgIn.onchange=()=>{const f=imgIn.files[0];if(!f)return;const rd=new FileReader();
+   rd.onload=()=>exec('insertImage',rd.result);rd.readAsDataURL(f);imgIn.value=''};
+  el('button','🔷 形状',()=>{const shapes=[['矩形','border-radius:6px'],['圆形','border-radius:50%'],['圆角框','border-radius:18px']];
+   const i=+(prompt('选形状：0矩形 1圆形 2圆角框','0')||0);const s=shapes[i]||shapes[0];
+   exec('insertHTML','<div style="display:inline-block;width:140px;height:90px;background:#dbeafe;border:2px solid #14508c;'+s[1]+';text-align:center;line-height:90px;margin:6px">'+s[0]+'</div><p></p>')},g);
+  el('button','文本框',()=>exec('insertHTML','<div style="border:1.5px solid #888;border-radius:8px;padding:12px;margin:8px 0;background:#fffdf5">文本框内容，点击编辑</div><p></p>'),g);
+  grpLab(g,'插图与表格');
+  g=grp(R);
+  el('button','🔗 链接',()=>{const u=prompt('链接地址','https://');if(u)exec('createLink',u)},g);
+  el('button','🔖 书签',()=>{const n=prompt('书签名称');if(n)exec('insertHTML','<a id="bm-'+esc(n)+'" style="background:#fff3b0">🔖'+esc(n)+'</a>')},g);
+  el('button','跳到书签',()=>{const n=prompt('书签名称');const a=document.getElementById('bm-'+n);
+   if(a)a.scrollIntoView({behavior:'smooth'});else alert('没找到书签「'+n+'」')},g);
+  grpLab(g,'链接');
+  g=grp(R);
+  el('button','页眉文字',()=>{const t=prompt('页眉文字',$('docHeader').textContent);if(t!=null)$('docHeader').textContent=t},g);
+  el('button','页脚文字',()=>{const t=prompt('页脚文字',$('docFooter').textContent);if(t!=null)$('docFooter').textContent=t},g);
+  el('button','页码',()=>{$('docFooter').textContent='第 1 页（打印时按浏览器页码）';alert('已在页脚显示页码。网页打印的真实页码由浏览器打印设置控制。')},g);
+  el('button','📅 日期',()=>exec('insertText',new Date().toLocaleDateString('zh-CN')),g);
+  el('button','Ω 符号',()=>{const syms='★☆●○■□▲△◆◇→←↑↓✓✗©®™℃￥$€£±×÷≤≥≠≈∞π√∑';
+   const i=prompt('输入序号选符号：\n'+[...syms].map((s,j)=>j+s).join(' '),'0');
+   if(i!=null&&syms[+i])exec('insertText',syms[+i])},g);
+  el('button','水平线',()=>exec('insertHTML','<hr><p></p>'),g);
+  grpLab(g,'页眉页脚与符号')}
+ else if(docTab=='页面布局'){let g=grp(R);
+  const mg=el('select','',null,g);
+  [['窄边距','36px 40px'],['适中边距','72px 76px'],['宽边距','110px 120px'],['自定义边距','custom']]
+  .forEach(([t,v])=>{const o=el('option',t,null,mg);o.value=v});mg.value='72px 76px';
+  mg.onchange=()=>{if(mg.value=='custom'){const v=prompt('上下边距px,左右边距px','60,70');
+    if(v){const[a,b]=v.split(',');paper.style.padding=(+a||60)+'px '+(+b||70)+'px'}}
+   else paper.style.padding=mg.value};
+  el('button','纵向',()=>paper.classList.remove('landscape'),g);
+  el('button','横向',()=>paper.classList.add('landscape'),g);
+  const ps=el('select','',null,g);
+  [['A4','820px'],['A3','1160px'],['Letter','850px'],['B5','720px']].forEach(([t,v])=>{
+   const o=el('option','纸张'+t,null,ps);o.value=v});
+  ps.onchange=()=>{paper.style.maxWidth=ps.value;setStatus('纸张 '+ps.options[ps.selectedIndex].text)};
+  grpLab(g,'页面设置');
+  g=grp(R);
+  const col=el('select','',null,g);
+  [1,2,3].forEach(v=>{const o=el('option',v+'栏',null,col);o.value=v});
+  col.onchange=()=>{paper.style.columnCount=col.value;paper.style.columnGap='36px'};
+  el('button','💧 水印',()=>{const t=prompt('水印文字（空=清除）','晓寒办公');setWatermark(t)},g);
+  const pbg=el('input','',null,g);pbg.type='color';pbg.value='#ffffff';pbg.style.width='46px';pbg.title='页面颜色';
+  pbg.oninput=()=>paper.style.background=pbg.value;
+  el('button','页面恢复白色',()=>{paper.style.background='#fff';pbg.value='#ffffff'},g);
+  grpLab(g,'分栏与背景')}
+ else if(docTab=='引用'){let g=grp(R);
+  el('button','📑 生成目录',()=>{const heads=[...paper.querySelectorAll('h1,h2,h3')];
+   if(!heads.length){alert('文档里还没有标题（用开始→样式 标题1/2/3 设置），无法生成目录。');return}
+   heads.forEach((h,i)=>h.id='toc-'+i);
+   const toc='<div style="border:1px solid #ccc;border-radius:8px;padding:14px;margin-bottom:16px"><h2>目录</h2>'+
+    heads.map((h,i)=>'<p style="margin:4px 0 4px '+(h.tagName=='H1'?0:h.tagName=='H2'?24:48)+'px"><a href="#toc-'+i+'">'+esc(h.innerText)+'</a></p>').join('')+'</div>';
+   paper.insertAdjacentHTML('afterbegin',toc);setStatus('目录已生成，共 '+heads.length+' 条')},g);
+  el('button','脚注',()=>{const t=prompt('脚注内容');if(!t)return;
+   const n=paper.querySelectorAll('.footnote').length+1;
+   exec('insertHTML','<sup>['+n+']</sup>');
+   paper.insertAdjacentHTML('beforeend','<p class="footnote" style="font-size:.85em;opacity:.8">['+n+'] '+esc(t)+'</p>')},g);
+  el('button','题注',()=>{const t=prompt('题注文字，如：图1 示例');if(t)exec('insertHTML','<p style="text-align:center;opacity:.75">'+esc(t)+'</p>')},g);
+  grpLab(g,'目录与脚注')}
+ else if(docTab=='审阅'){let g=grp(R);
+  el('button','🔍 查找替换',()=>openFindPanel('doc'),g);
+  el('button','字数统计',()=>{const t=paper.innerText;
+   alert('字数统计\n总字符：'+t.length+'\n不计空格：'+t.replace(/\s/g,'').length+
+   '\n汉字：'+(t.match(/[\u4e00-\u9fff]/g)||[]).length+
+   '\n段落：'+paper.querySelectorAll('p,h1,h2,h3,li').length+
+   '\n表格：'+paper.querySelectorAll('table').length+' 个')},g);
+  el('button','拼写检查',spellCheck,g);
+  el('button','💬 添加批注',()=>{const sel=getSelection();
+   if(!sel.rangeCount||sel.isCollapsed){alert('请先选中要批注的文字。');return}
+   const t=prompt('批注内容');if(!t)return;
+   const span=document.createElement('span');span.className='commentMark';span.title='批注：'+t;
+   try{sel.getRangeAt(0).surroundContents(span);comments.push(t);setStatus('批注已添加，鼠标悬停黄色文字查看')}
+   catch(_){alert('选区跨段落时无法直接批注，请选中同一段内的文字。')}},g);
+  el('button','批注列表',()=>{const marks=[...paper.querySelectorAll('.commentMark')];
+   alert(marks.length?marks.map((m,i)=>(i+1)+'. 「'+m.innerText+'」'+m.title).join('\n'):'暂无批注。')},g);
+  el('button','文字自动排版',autoTypeset,g);
+  grpLab(g,'校对')}
+ else{let g=grp(R);
+  [50,75,100,125,150,200].forEach(v=>el('button',v+'%',()=>setZoom(v/100),g));
+  grpLab(g,'缩放');
+  g=grp(R);
+  el('button','标尺开关',()=>{let r=$('ruler');
+   if(!r){r=document.createElement('div');r.id='ruler';$('docWork').insertBefore(r,paper)}
+   r.hidden=!r.hidden},g);
+  el('button','网格线开关',()=>paper.classList.toggle('gridlines'),g);
+  el('button','护眼模式',()=>document.body.classList.toggle('eye'),g);
+  el('button','全屏编辑',()=>{if(document.fullscreenElement)document.exitFullscreen();
+   else document.documentElement.requestFullscreen().catch(()=>{})},g);
+  grpLab(g,'显示')}
+ const g2=grp(R);
+ el('button','💾 导出docx',exportDocx,g2);
+ el('button','🖨 打印',()=>window.print(),g2);
+ grpLab(g2,'导出')}
+function setWatermark(t){let wm=$('wmOverlay');if(wm)wm.remove();
+ if(!t)return;wm=document.createElement('div');wm.id='wmOverlay';
+ for(let i=0;i<12;i++){const s=document.createElement('span');s.textContent=t;
+  s.style.left=(i%3*36)+'%';s.style.top=(Math.floor(i/3)*26+4)+'%';wm.append(s)}
+ $('docWork').append(wm)}
+function spellCheck(){const dict={'的的':'的','了了':'了','在在':'在','teh':'the','recieve':'receive','adress':'address','seperate':'separate'};
+ const t=paper.innerText;const hits=Object.keys(dict).filter(k=>t.includes(k));
+ const dbl=t.match(/([\u4e00-\u9fff])\1{2,}/g)||[];
+ alert('拼写检查（简单版）\n疑似错误：'+(hits.length?hits.map(k=>'「'+k+'」→「'+dict[k]+'」').join('、'):'未发现常见错误')+
+ '\n连续重复字：'+(dbl.length?[...new Set(dbl)].join('、'):'无')+
+ '\n说明：网页版无完整词库，只查常见错词与重复字。')}
+renderDocTabs();renderDocRibbon();
+</script>
+<style>
+#paper table{border-collapse:collapse;margin:10px 0;min-width:60%}
+#paper td,#paper th{border:1px solid #999;padding:7px 10px;min-width:60px}
+#findPanel{position:fixed;right:16px;top:110px;z-index:950;background:var(--card);border:2px solid var(--main);border-radius:14px;padding:14px;width:min(380px,92vw);box-shadow:0 12px 36px rgba(0,0,0,.25)}
+#findPanel input[type=text]{width:100%;margin:4px 0;padding:8px;box-sizing:border-box}
+#findPanel .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#findPanel .row button{flex:1}
+mark.findHit{background:#ffe45a;color:#222}
+mark.findCur{background:#ff9f43;color:#222;outline:2px solid #d97706}
+#grid td.findHit{background:#ffe45a!important}
+</style>
+<script>
+/* ===== v2 重点3+4：文字表格 + 表格样式库 ===== */
+const TABLE_STYLES=[
+ ['默认网格','border:1px solid #999','background:#fff',''],
+ ['标题行深蓝','border:1px solid #14508c','background:#14508c;color:#fff;font-weight:700',''],
+ ['标题行墨绿','border:1px solid #1f6a52','background:#1f6a52;color:#fff;font-weight:700',''],
+ ['标题行中国红','border:1px solid #a61c1c','background:#a61c1c;color:#fff;font-weight:700',''],
+ ['斑马纹蓝','border:1px solid #b9d2ea','','even:#eaf2fa'],
+ ['斑马纹绿','border:1px solid #bfe0cf','','even:#eef7f1'],
+ ['斑马纹灰','border:1px solid #ccc','','even:#f3f4f6'],
+ ['无边框','border:none','',''],
+ ['粗外框','border:2px solid #333','',''],
+ ['双线边框','border:3px double #555','',''],
+ ['底纹米黄','border:1px solid #d9c27a','background:#fdf6dd',''],
+ ['底纹樱花','border:1px solid #e5a9c0','background:#fdf0f4',''],
+ ['底纹天空','border:1px solid #9fd3dd','background:#e9f7f8',''],
+ ['底纹葡萄','border:1px solid #c4b0e0','background:#f2edfa',''],
+ ['标题行墨黑金','border:1px solid #d4af37','background:#1c1c1e;color:#f5d67b;font-weight:700',''],
+ ['清新抹茶','border:1px solid #a8c686','background:#5a7d2a;color:#fff;font-weight:700','even:#f2f7e8']
+];
+function applyTableStyle(tbl,idx){const st=TABLE_STYLES[idx];if(!tbl||!st)return;
+ [...tbl.rows].forEach((row,r)=>[...row.cells].forEach(td=>{
+  td.style.cssText=st[1]+';padding:7px 10px;min-width:60px';
+  if(r==0&&st[2])td.style.cssText+=';'+st[2];
+  if(st[3].startsWith('even:')&&r>0&&r%2==0)td.style.background=st[3].slice(5)}));
+ tbl.dataset.style=idx;setStatus('已套用表格样式：'+st[0])}
+function curDocTable(){const sel=getSelection();
+ const n=sel.rangeCount?sel.anchorNode:null;
+ const e=n?(n.nodeType==1?n:n.parentElement):null;
+ return e?e.closest('table'):paper.querySelector('table')}
+function insertDocTable(){const r=Math.min(50,Math.max(1,+(prompt('行数（1-50）','4')||0)));
+ const c=Math.min(20,Math.max(1,+(prompt('列数（1-20）','4')||0)));
+ if(!r||!c)return;
+ let h='<table data-style="0">';
+ for(let i=0;i<r;i++){h+='<tr>';for(let j=0;j<c;j++)h+='<td>'+(i==0?'标题'+(j+1):'单元格')+'</td>';h+='</tr>'}
+ exec('insertHTML',h+'</table><p></p>');
+ const tbls=paper.querySelectorAll('table');applyTableStyle(tbls[tbls.length-1],1);
+ showTableTools()}
+let tableTools=null;
+function showTableTools(){if(tableTools){tableTools.remove();tableTools=null}
+ const bar=document.createElement('div');
+ bar.style.cssText='display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:color-mix(in srgb,var(--main) 10%,var(--card));border-radius:10px;margin:6px 0';
+ const sel=document.createElement('select');sel.setAttribute('aria-label','表格样式');
+ TABLE_STYLES.forEach((s,i)=>{const o=document.createElement('option');o.textContent='样式：'+s[0];o.value=i;sel.append(o)});
+ sel.onchange=()=>applyTableStyle(curDocTable(),+sel.value);bar.append(sel);
+ const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;bar.append(b);return b};
+ const cell=()=>{const s=getSelection();const n=s.rangeCount?s.anchorNode:null;
+  const e=n?(n.nodeType==1?n:n.parentElement):null;return e?e.closest('td,th'):null};
+ btn('上方插行',()=>{const td=cell();if(!td)return;const tr=td.parentElement;
+  const nr=tr.cloneNode(true);[...nr.cells].forEach(x=>x.textContent='单元格');tr.before(nr)});
+ btn('下方插行',()=>{const td=cell();if(!td)return;const tr=td.parentElement;
+  const nr=tr.cloneNode(true);[...nr.cells].forEach(x=>x.textContent='单元格');tr.after(nr)});
+ btn('左侧插列',()=>{const td=cell();if(!td)return;const idx=td.cellIndex;
+  [...td.closest('table').rows].forEach(row=>{const n=document.createElement('td');n.textContent='单元格';row.cells[idx].before(n)})});
+ btn('右侧插列',()=>{const td=cell();if(!td)return;const idx=td.cellIndex;
+  [...td.closest('table').rows].forEach(row=>{const n=document.createElement('td');n.textContent='单元格';row.cells[idx].after(n)})});
+ btn('删除行',()=>{const td=cell();if(td&&td.closest('table').rows.length>1)td.parentElement.remove()});
+ btn('删除列',()=>{const td=cell();if(!td)return;const idx=td.cellIndex;
+  [...td.closest('table').rows].forEach(row=>{if(row.cells.length>1)row.cells[idx].remove()})});
+ btn('合并右侧单元格',()=>{const td=cell();if(!td)return;const nx=td.nextElementSibling;
+  if(!nx){alert('右边没有单元格可合并。');return}
+  td.colSpan=(td.colSpan||1)+(nx.colSpan||1);td.innerHTML+=' '+nx.innerHTML;nx.remove()});
+ btn('拆分单元格',()=>{const td=cell();if(!td)return;
+  if((td.colSpan||1)>1){const n=td.colSpan;td.colSpan=1;
+   for(let i=1;i<n;i++){const x=document.createElement('td');x.textContent='单元格';td.after(x)}}
+  else alert('当前单元格没有合并，无需拆分。')});
+ [['⬅ 表格左对齐','left'],['↔ 表格居中','center'],['➡ 表格右对齐','right']].forEach(([t,v])=>
+  btn(t,()=>{const tbl=curDocTable();if(tbl){tbl.style.margin=v=='center'?'10px auto':v=='right'?'10px 0 10px auto':'10px auto 10px 0'}}));
+ [['单元格左对齐','left'],['单元格居中','center'],['单元格右对齐','right']].forEach(([t,v])=>
+  btn(t,()=>{const td=cell();if(td)td.style.textAlign=v}));
+ btn('关闭表格工具',()=>{bar.remove();tableTools=null});
+ $('docWork').insertBefore(bar,paper);tableTools=bar;
+ setStatus('表格工具已打开：先点进表格单元格，再用上方按钮增删行列/合并拆分/套样式')}
+paper.addEventListener('click',e=>{if(e.target.closest('table')&&!tableTools)showTableTools()});
+/* ===== v2 重点1：查找替换（文字+表格） ===== */
+let findMode='doc',findHits=[],findIdx=-1;
+function clearFindMarks(){paper.querySelectorAll('mark.findHit,mark.findCur').forEach(m=>{
+ m.replaceWith(document.createTextNode(m.textContent))});paper.normalize();
+ document.querySelectorAll('#grid td.findHit').forEach(td=>td.classList.remove('findHit'));
+ findHits=[];findIdx=-1}
+function findInDoc(q,caseSens,whole){clearFindMarks();if(!q)return 0;
+ const flags='g'+(caseSens?'':'i');
+ const pat=whole?new RegExp('\\b'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b',flags)
+  :new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),flags);
+ const walker=document.createTreeWalker(paper,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{const text=node.textContent;let m,last=0;const frag=document.createDocumentFragment();
+  let hit=false;pat.lastIndex=0;
+  while((m=pat.exec(text))){hit=true;
+   frag.append(document.createTextNode(text.slice(last,m.index)));
+   const mk=document.createElement('mark');mk.className='findHit';mk.textContent=m[0];frag.append(mk);
+   findHits.push(mk);last=m.index+m[0].length;if(m[0]=='')pat.lastIndex++}
+  if(hit){frag.append(document.createTextNode(text.slice(last)));node.replaceWith(frag)}});
+ return findHits.length}
+function gotoHit(dir){if(!findHits.length)return;
+ findHits.forEach(m=>m.classList.remove('findCur'));
+ findIdx=(findIdx+dir+findHits.length)%findHits.length;
+ const m=findHits[findIdx];m.classList.add('findCur');
+ m.scrollIntoView({behavior:'smooth',block:'center'});
+ const c=$('findCount');if(c)c.textContent='第 '+(findIdx+1)+' / '+findHits.length+' 处'}
+function findInSheet(q,caseSens,whole){clearFindMarks();if(!q)return 0;
+ document.querySelectorAll('#grid td').forEach(td=>{const v=td.dataset.f||td.innerText||td.textContent||'';
+  const hay=caseSens?v:v.toLowerCase(),needle=caseSens?q:q.toLowerCase();
+  const hit=whole?hay.trim()==needle:hay.includes(needle);
+  if(hit){td.classList.add('findHit');findHits.push(td)}});
+ return findHits.length}
+function openFindPanel(mode){findMode=mode;
+ let p=$('findPanel');if(p)p.remove();
+ p=document.createElement('div');p.id='findPanel';
+ p.innerHTML='<b>🔍 查找和替换（'+(mode=='doc'?'文字':'表格')+'）</b>'+
+ '<input type="text" id="findQ" placeholder="查找内容" aria-label="查找内容">'+
+ '<input type="text" id="findR" placeholder="替换为" aria-label="替换为">'+
+ '<label><input type="checkbox" id="findCase"> 区分大小写</label> '+
+ '<label><input type="checkbox" id="findWhole"> 全字匹配</label>'+
+ '<div id="findCount" style="margin-top:6px">输入查找内容后点「查找全部」</div>';
+ const row=document.createElement('div');row.className='row';
+ const mk=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;row.append(b)};
+ const params=()=>[$('findQ').value,$('findCase').checked,$('findWhole').checked];
+ mk('查找全部',()=>{const[q,cs,w]=params();if(!q){alert('请输入查找内容。');return}
+  const n=findMode=='doc'?findInDoc(q,cs,w):findInSheet(q,cs,w);
+  $('findCount').textContent=n?('共找到 '+n+' 处，已全部高亮'):'未找到「'+q+'」';
+  if(n)gotoHit(1)});
+ mk('下一个',()=>{if(!findHits.length){row.children[0].click();return}gotoHit(1)});
+ mk('上一个',()=>{if(!findHits.length){row.children[0].click();return}gotoHit(-1)});
+ const row2=document.createElement('div');row2.className='row';
+ const mk2=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;row2.append(b)};
+ mk2('替换',()=>{const[q]=params();const rep=$('findR').value;if(!q)return;
+  if(findMode=='doc'){if(findIdx<0||!findHits[findIdx]){alert('先查找并定位到一处。');return}
+   findHits[findIdx].replaceWith(document.createTextNode(rep));
+   findHits.splice(findIdx,1);findIdx--;
+   $('findCount').textContent='已替换 1 处，剩余 '+findHits.length+' 处';updateCount()}
+  else{if(findIdx<0||!findHits[findIdx]){alert('先查找并定位到一个单元格。');return}
+   const td=findHits[findIdx];td.dataset.f=(td.dataset.f||'').split(q).join(rep);
+   td.classList.remove('findHit');findHits.splice(findIdx,1);findIdx--;recalc();
+   $('findCount').textContent='已替换 1 个单元格，剩余 '+findHits.length+' 个'}});
+ mk2('全部替换',()=>{const[q,cs,w]=params();const rep=$('findR').value;if(!q)return;
+  let n=0;
+  if(findMode=='doc'){findInDoc(q,cs,w);n=findHits.length;
+   [...findHits].forEach(m=>m.replaceWith(document.createTextNode(rep)));clearFindMarks()}
+  else{findInSheet(q,cs,w);n=findHits.length;
+   [...findHits].forEach(td=>{td.dataset.f=(td.dataset.f||'').split(q).join(rep)});clearFindMarks();recalc()}
+  $('findCount').textContent='全部替换完成，共 '+n+' 处';updateCount()});
+ mk2('关闭',()=>{clearFindMarks();p.remove()});
+ p.append(row,row2);document.body.append(p);$('findQ').focus()}
+function findReplace(){openFindPanel('doc')}
+</script>
+<style>
+#sheetRibbonTabs{display:flex;gap:2px;padding:4px 8px 0;background:color-mix(in srgb,var(--main) 8%,var(--card));overflow-x:auto;white-space:nowrap}
+#sheetRibbonTabs button{border-radius:8px 8px 0 0}
+#sheetRibbonTabs button.on{background:var(--main);color:#fff;font-weight:700}
+#grid td.err{color:#c0392b;font-weight:700}
+</style>
+<script>
+/* ===== v2 重点2：计算公式全引擎 ===== */
+let sheets=[{name:'Sheet1',data:{}}],curSheet=0;
+function saveSheetData(){const d={};
+ document.querySelectorAll('#grid td').forEach(td=>{
+  if(td.dataset.f||td.getAttribute('style')||td.dataset.fmt)
+   d[td.dataset.id]={f:td.dataset.f||'',style:td.getAttribute('style')||'',fmt:td.dataset.fmt||''}});
+ sheets[curSheet].data=d}
+function loadSheetData(){buildGrid(false);const d=sheets[curSheet].data||{};
+ Object.entries(d).forEach(([id,v])=>{const td=document.querySelector('#grid td[data-id="'+id+'"]');
+  if(td){td.dataset.f=v.f;if(v.style)td.setAttribute('style',v.style);if(v.fmt)td.dataset.fmt=v.fmt}});
+ recalc();renderSheetTabs()}
+function sheetRaw(sheetName2,id,seen){const sh=sheets.find(s=>s.name==sheetName2);
+ if(!sh)return 0;const cell=(sh.data||{})[id];if(!cell)return 0;
+ const f=cell.f||'';if(f.startsWith('=')){const v=evalFormula(f.slice(1),seen);return isNaN(v)?0:v}
+ const n=parseFloat(f);return isNaN(n)?0:n}
+function rangeVals(a,b,seen,sheetName2){const parse=id=>{const m=id.match(/^([A-Z]+)(\d+)$/);
+  let c=0;for(const ch of m[1])c=c*26+(ch.charCodeAt(0)-64);return[+m[2]-1,c-1]};
+ const[r1,c1]=parse(a),[r2,c2]=parse(b);const vals=[],raws=[];
+ for(let r=Math.min(r1,r2);r<=Math.max(r1,r2);r++)for(let c=Math.min(c1,c2);c<=Math.max(c1,c2);c++){
+  const id=cellId(r,c);if(seen.has(id)&&!sheetName2)continue;
+  let raw='';
+  if(sheetName2){const sh=sheets.find(s=>s.name==sheetName2);raw=sh&&sh.data[id]?(sh.data[id].f||''):''}
+  else{const td=document.querySelector('#grid td[data-id="'+id+'"]');raw=td?(td.dataset.f||''):''}
+  raws.push(raw);
+  if(raw!==''&&(!isNaN(parseFloat(raw))||raw.startsWith('=')))
+   vals.push(sheetName2?sheetRaw(sheetName2,id,seen):rawVal(id))}
+ return{vals,raws}}
+function normFormula(t){return String(t||'').replace(/＝/g,'=').replace(/，/g,',').replace(/：/g,':').replace(/（/g,'(').replace(/）/g,')').replace(/＋/g,'+').replace(/－/g,'-').replace(/＊|×/g,'*').replace(/／|÷/g,'/').replace(/＂|“|”/g,'"').trim()}
+function evalFormula(expr,seen){expr=normFormula(expr);
+ // 跨表区域 Sheet2!SUM... handled below via function args; cross ref single:
+ expr=expr.replace(/([A-Za-z0-9_\u4e00-\u9fff]+)!([A-Za-z]+\d+)/g,(m,sh,id)=>{
+  if(/^(SUM|AVERAGE|MAX|MIN|COUNT|COUNTA)$/i.test(sh))return m;
+  return '('+sheetRaw(sh,id.toUpperCase(),seen)+')'});
+ const fnM=expr.match(/^([A-Za-z]+)\((.*)\)$/s);
+ if(fnM){const fn=fnM[1].toUpperCase(),argStr=fnM[2];
+  const args=[];let depth=0,cur='';
+  for(const ch of argStr){if(ch=='(')depth++;if(ch==')')depth--;
+   if(ch==','&&depth==0){args.push(cur);cur=''}else cur+=ch}
+  if(cur!=='')args.push(cur);
+  const argVal=a=>{a=a.trim();
+   const rm=a.match(/^(?:([A-Za-z0-9_\u4e00-\u9fff]+)!)?([A-Za-z]+\d+):([A-Za-z]+\d+)$/);
+   if(rm)return rangeVals(rm[2].toUpperCase(),rm[3].toUpperCase(),seen,rm[1]);
+   if(/^".*"$/.test(a))return{str:a.slice(1,-1)};
+   const v=evalFormula(a,seen);return{num:v}};
+  if(['SUM','AVERAGE','MAX','MIN','COUNT','COUNTA'].includes(fn)){
+   let vals=[],raws=[];
+   args.forEach(a=>{const r=argVal(a);
+    if(r.vals){vals=vals.concat(r.vals);raws=raws.concat(r.raws)}
+    else if(r.num!=null&&!isNaN(r.num)){vals.push(r.num);raws.push(String(r.num))}});
+   if(fn=='COUNT')return vals.length;
+   if(fn=='COUNTA')return raws.filter(x=>x!=='').length;
+   if(!vals.length)return 0;
+   if(fn=='SUM')return vals.reduce((a,b)=>a+b,0);
+   if(fn=='AVERAGE')return vals.reduce((a,b)=>a+b,0)/vals.length;
+   if(fn=='MAX')return Math.max(...vals);
+   return Math.min(...vals)}
+  if(fn=='IF'){if(args.length<2)return NaN;
+   const cond=args[0].trim();
+   const cm=cond.match(/^(.+?)(>=|<=|<>|>|<|=)(.+)$/);
+   let ok;
+   if(cm){const l=evalFormula(cm[1],seen),r=evalFormula(cm[3],seen);
+    ok={'>':l>r,'<':l<r,'>=':l>=r,'<=':l<=r,'=':l==r,'<>':l!=r}[cm[2]]}
+   else ok=evalFormula(cond,seen)!=0;
+   const pick=ok?args[1]:(args[2]!=null?args[2]:'0');
+   const pv=argVal(pick);return pv.str!=null?pv.str:pv.num}
+  if(fn=='ROUND')return Math.round(evalFormula(args[0],seen)*Math.pow(10,+(args[1]||0)))/Math.pow(10,+(args[1]||0));
+  if(fn=='ABS')return Math.abs(evalFormula(args[0],seen));
+  if(fn=='SQRT'){const v=evalFormula(args[0],seen);return v<0?NaN:Math.sqrt(v)}
+  if(fn=='POWER')return Math.pow(evalFormula(args[0],seen),evalFormula(args[1],seen));
+  if(fn=='MOD')return evalFormula(args[0],seen)%evalFormula(args[1],seen);
+  if(fn=='INT')return Math.floor(evalFormula(args[0],seen));
+  return NaN}
+ const up=expr.toUpperCase();
+ if(!/^[0-9A-Z+\-*/().%\s^]+$/.test(up))return NaN;
+ const js=up.replace(/\^/g,'**').replace(/([0-9.]+)%/g,'($1/100)')
+  .replace(/[A-Z]+\d+/g,id=>seen.has(id)?'0':String(rawVal(id)));
+ try{const v=Function('"use strict";return('+js+')')();
+  if(v===Infinity||v===-Infinity)return '#DIV/0!';
+  return typeof v=='number'||typeof v=='string'?v:NaN}catch(_){return NaN}}
+function recalc(){document.querySelectorAll('#grid td').forEach(td=>{const f=td.dataset.f||'';
+ if(document.activeElement==td)return;td.classList.remove('err');
+ if(f.startsWith('=')){const v=evalFormula(f.slice(1),new Set([td.dataset.id]));
+  if(typeof v=='string'&&v.startsWith('#')){td.textContent=v;td.classList.add('err')}
+  else if(typeof v=='string')td.textContent=v;
+  else if(isNaN(v)){td.textContent='#VALUE!';td.classList.add('err')}
+  else td.textContent=formatCellNum(Math.round(v*1e10)/1e10,td.dataset.fmt)}
+ else if((td.innerText||td.textContent||'').trim()!=f||td.dataset.fmt)
+  td.textContent=f===''?'':formatCellNum(f,td.dataset.fmt)});
+ updateCount()}
+function formatCellNum(v,fmt){const n=parseFloat(v);
+ if(!fmt||isNaN(n))return String(v);
+ if(fmt=='currency')return '￥'+n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ if(fmt=='percent')return (n*100).toFixed(1)+'%';
+ if(fmt=='thousands')return n.toLocaleString('zh-CN');
+ if(fmt=='date'){const d=new Date(1899,11,30);d.setDate(d.getDate()+n);
+  return d.toLocaleDateString('zh-CN')}
+ if(fmt=='fixed2')return n.toFixed(2);
+ return String(v)}
+/* ===== 表格Ribbon五选项卡 ===== */
+let sheetTab='开始';
+const sheetTabsBar=document.createElement('div');sheetTabsBar.id='sheetTabs';
+$('sheetWrap').after(sheetTabsBar);
+const srt=document.createElement('div');srt.id='sheetRibbonTabs';
+$('sheetRibbon').before(srt);
+function renderSheetTabs(){sheetTabsBar.replaceChildren();
+ const add=document.createElement('button');add.textContent='＋ 工作表';
+ add.onclick=()=>{saveSheetData();sheets.push({name:'Sheet'+(sheets.length+1),data:{}});
+  curSheet=sheets.length-1;loadSheetData()};sheetTabsBar.append(add);
+ sheets.forEach((s,i)=>{const b=document.createElement('button');
+  b.textContent=s.name;b.className=i==curSheet?'on':'';
+  b.onclick=()=>{saveSheetData();curSheet=i;loadSheetData()};
+  b.ondblclick=()=>{const n=prompt('工作表名称',s.name);if(n){s.name=n;renderSheetTabs()}};
+  sheetTabsBar.append(b);
+  if(sheets.length>1){const x=document.createElement('button');x.textContent='✕'+s.name;
+   x.title='删除工作表 '+s.name;
+   x.onclick=()=>{if(confirm('删除工作表 '+s.name+'？')){sheets.splice(i,1);
+    curSheet=Math.max(0,curSheet-1);loadSheetData()}};
+   sheetTabsBar.append(x)}});
+ const tip=document.createElement('span');
+ tip.textContent='双击标签改名；跨表引用写法：=Sheet2!A1';sheetTabsBar.append(tip)}
+function renderSheetRibbon(){srt.replaceChildren();
+ ['开始','插入','公式','数据','视图'].forEach(t=>{const b=document.createElement('button');
+  b.textContent=t;b.className=t==sheetTab?'on':'';
+  b.onclick=()=>{sheetTab=t;renderSheetRibbon()};srt.append(b)});
+ const R=$('sheetRibbon');R.replaceChildren();let g=grp(R);
+ const cellBtn=(t,fn)=>el('button',t,()=>{if(!selCell){alert('先点选一个单元格。');return}fn(selCell)},g);
+ if(sheetTab=='开始'){
+  cellBtn('B 加粗',td=>td.style.fontWeight=td.style.fontWeight=='bold'?'':'bold');
+  cellBtn('I 斜体',td=>td.style.fontStyle=td.style.fontStyle=='italic'?'':'italic');
+  cellBtn('U 下划线',td=>td.style.textDecoration=td.style.textDecoration=='underline'?'':'underline');
+  const fsz=el('select','',null,g);[11,12,14,16,18,20,24].forEach(s=>{
+   const o=el('option',s+'px',null,fsz);o.value=s});fsz.value=14;
+  fsz.onchange=()=>{if(selCell)selCell.style.fontSize=fsz.value+'px'};
+  const fc=el('input','',null,g);fc.type='color';fc.title='文字颜色';fc.style.width='42px';
+  fc.oninput=()=>{if(selCell)selCell.style.color=fc.value};
+  const bg=el('input','',null,g);bg.type='color';bg.value='#fff59d';bg.title='填充色';bg.style.width='42px';
+  bg.oninput=()=>{if(selCell)selCell.style.background=bg.value};
+  grpLab(g,'字体');
+  g=grp(R);
+  [['⬅ 左对齐','left'],['↔ 居中','center'],['➡ 右对齐','right']]
+  .forEach(([t,v])=>cellBtn(t,td=>td.style.textAlign=v));
+  cellBtn('自动换行',td=>td.style.whiteSpace=td.style.whiteSpace=='normal'?'':'normal');
+  cellBtn('合并单元格',td=>{const n=+(prompt('向右合并几格（含自己）','2')||0);
+   if(n<2)return;let cur=td;
+   for(let i=1;i<n;i++){const nx=cur.nextElementSibling;
+    if(!nx||nx.tagName!='TD')break;nx.style.display='none';cur=nx}
+   td.colSpan=n;setStatus('已合并 '+n+' 格')});
+  cellBtn('拆分合并',td=>{if((td.colSpan||1)>1){let cur=td;
+    for(let i=1;i<td.colSpan;i++){cur=cur.nextElementSibling;if(cur)cur.style.display=''}
+    td.colSpan=1}else alert('当前单元格未合并。')});
+  grpLab(g,'对齐与合并');
+  g=grp(R);
+  const fmt=el('select','',null,g);
+  [['常规',''],['货币￥','currency'],['百分比','percent'],['千分位','thousands'],['日期','date'],['保留2位小数','fixed2']]
+  .forEach(([t,v])=>{const o=el('option','数字格式：'+t,null,fmt);o.value=v});
+  fmt.onchange=()=>{if(selCell){selCell.dataset.fmt=fmt.value;recalc()}};
+  const bd=el('select','',null,g);
+  [['无边框','none'],['细边框','1px solid #999'],['粗边框','2px solid #333'],['双线边框','3px double #555'],['虚线边框','1px dashed #888']]
+  .forEach(([t,v])=>{const o=el('option','边框：'+t,null,bd);o.value=v});
+  bd.onchange=()=>{if(selCell)selCell.style.border=bd.value};
+  grpLab(g,'数字与边框');
+  g=grp(R);
+  el('button','＋加一行',()=>{ROWS++;buildGrid(true)},g);
+  el('button','－删一行',()=>{if(ROWS>1){ROWS--;buildGrid(true)}},g);
+  el('button','＋加一列',()=>{COLS++;buildGrid(true)},g);
+  el('button','－删一列',()=>{if(COLS>1){COLS--;buildGrid(true)}},g);
+  cellBtn('行高',td=>{const h=+(prompt('行高px','36')||0);
+   if(h)td.parentElement.style.height=h+'px'});
+  cellBtn('列宽',td=>{const w=+(prompt('列宽px','120')||0);
+   if(w)[...document.querySelectorAll('#grid td[data-c="'+td.dataset.c+'"]')].forEach(x=>x.style.width=w+'px')});
+  el('button','清空表格',()=>{if(confirm('清空当前工作表？')){sheets[curSheet].data={};buildGrid(false)}},g);
+  grpLab(g,'行列')}
+ else if(sheetTab=='插入'){g=grp(R);
+  el('button','📊 柱状图',()=>drawChart('bar'),g);
+  el('button','📈 折线图',()=>drawChart('line'),g);
+  el('button','🥧 饼图',()=>drawChart('pie'),g);
+  grpLab(g,'图表（用选中列数据）');
+  g=grp(R);
+  el('button','＋ 新工作表',()=>sheetTabsBar.children[0].click(),g);
+  el('button','🔍 查找替换',()=>openFindPanel('sheet'),g);
+  grpLab(g,'其他')}
+ else if(sheetTab=='公式'){g=grp(R);
+  el('button','ƒx 插入函数',insertFunctionDialog,g);
+  ['SUM','AVERAGE','MAX','MIN','COUNT','COUNTA'].forEach(fn=>
+   el('button',fn,()=>{if(!selCell){alert('先点选结果单元格。');return}
+    const col=colName(+selCell.dataset.c);
+    selCell.dataset.f='='+fn+'('+col+'1:'+col+Math.max(1,+selCell.dataset.r)+')';
+    $('formulaInput').value=selCell.dataset.f;recalc()},g));
+  grpLab(g,'常用函数');
+  g=grp(R);
+  el('button','IF 条件',()=>{if(selCell){selCell.dataset.f='=IF(A1>60,"及格","不及格")';
+   $('formulaInput').value=selCell.dataset.f;recalc()}},g);
+  el('button','ROUND 四舍五入',()=>{if(selCell){selCell.dataset.f='=ROUND(A1,2)';
+   $('formulaInput').value=selCell.dataset.f;recalc()}},g);
+  el('button','公式重算',()=>{recalc();setStatus('已重新计算全部公式')},g);
+  grpLab(g,'逻辑与数学')}
+ else if(sheetTab=='数据'){g=grp(R);
+  el('button','⬆ 升序排序',()=>sortSheet(1),g);
+  el('button','⬇ 降序排序',()=>sortSheet(-1),g);
+  el('button','🔽 筛选',()=>{if(!selCell){alert('先点选要筛选的列中任意单元格。');return}
+   const q=prompt('只显示该列包含以下内容的行（空=显示全部）','');
+   const c=+selCell.dataset.c;
+   [...document.querySelectorAll('#grid tr')].forEach((tr,r)=>{
+    if(r==0)return;const td=tr.children[c+1];
+    tr.style.display=(!q||(td&&(td.innerText||td.textContent||'').includes(q)))?'':'none'})},g);
+  el('button','取消筛选',()=>document.querySelectorAll('#grid tr').forEach(tr=>tr.style.display=''),g);
+  grpLab(g,'排序筛选');
+  g=grp(R);
+  el('button','🔍 查找替换',()=>openFindPanel('sheet'),g);
+  grpLab(g,'查找')}
+ else{g=grp(R);
+  el('button','❄ 冻结窗格',()=>{$('grid').classList.toggle('freeze');
+   setStatus($('grid').classList.contains('freeze')?'已冻结首行首列':'已取消冻结')},g);
+  [75,100,125,150].forEach(v=>el('button',v+'%',()=>setZoom(v/100),g));
+  el('button','全屏',()=>{if(document.fullscreenElement)document.exitFullscreen();
+   else document.documentElement.requestFullscreen().catch(()=>{})},g);
+  grpLab(g,'视图')}
+ g=grp(R);
+ el('button','💾 导出xlsx',()=>{saveSheetData();exportXlsx()},g);
+ el('button','导出csv',exportCsv,g);
+ grpLab(g,'导出')}
+function sortSheet(dir){if(!selCell){alert('先点选排序列中任意单元格。');return}
+ const c=+selCell.dataset.c;const rows=[];
+ for(let r=1;r<ROWS;r++){const vals=[];let any=false;
+  for(let cc=0;cc<COLS;cc++){const td=cellEl(r,cc);const v=td?(td.dataset.f||''):'';vals.push(v);if(v)any=true}
+  if(any)rows.push(vals)}
+ rows.sort((a,b)=>{const x=parseFloat(a[c]),y=parseFloat(b[c]);
+  if(!isNaN(x)&&!isNaN(y))return(x-y)*dir;
+  return String(a[c]).localeCompare(String(b[c]),'zh')*dir});
+ rows.forEach((vals,i)=>vals.forEach((v,cc)=>{const td=cellEl(i+1,cc);
+  if(td)td.dataset.f=v}));
+ recalc();setStatus('已按 '+colName(c)+' 列'+(dir>0?'升序':'降序')+'排序 '+rows.length+' 行（第1行表头不动）')}
+function drawChart(type){const c=selCell?+selCell.dataset.c:0;
+ const labels=[],vals=[];
+ for(let r=0;r<ROWS;r++){const td=cellEl(r,c);const v=td?parseFloat(td.innerText):NaN;
+  if(!isNaN(v)){const lab=cellEl(r,Math.max(0,c-1));
+   labels.push(c>0&&lab?lab.innerText:'第'+(r+1)+'行');vals.push(v)}}
+ if(!vals.length){alert('选中列没有数字。先在某列填数字，点选该列单元格再插入图表。');return}
+ let m=$('chartModal');if(m)m.remove();
+ m=document.createElement('div');m.id='chartModal';
+ const box=document.createElement('div');box.className='box';
+ const title=document.createElement('b');
+ title.textContent=({bar:'柱状图',line:'折线图',pie:'饼图'}[type])+'（'+colName(c)+'列，共'+vals.length+'个数据）';
+ const cv=document.createElement('canvas');cv.width=640;cv.height=400;
+ const close=document.createElement('button');close.textContent='关闭';
+ close.onclick=()=>m.remove();
+ const dl=document.createElement('button');dl.textContent='下载图表PNG';
+ dl.onclick=()=>cv.toBlob(b=>download(b,'图表.png'));
+ box.append(title,cv,document.createElement('br'),dl,close);m.append(box);document.body.append(m);
+ const ctx=cv.getContext('2d'),colors=['#c0392b','#14508c','#1f6a52','#e67e22','#5b3a8e','#0e7c86','#c24b78','#5a7d2a'];
+ const max=Math.max(...vals),min=Math.min(0,...vals);
+ if(type=='pie'){const total=vals.reduce((a,b)=>a+b,0);let a0=-Math.PI/2;
+  vals.forEach((v,i)=>{const a1=a0+v/total*Math.PI*2;
+   ctx.fillStyle=colors[i%8];ctx.beginPath();ctx.moveTo(240,200);
+   ctx.arc(240,200,150,a0,a1);ctx.fill();a0=a1;
+   ctx.fillRect(430,40+i*26,16,16);ctx.fillStyle='#222';
+   ctx.fillText(labels[i]+' '+v,452,53+i*26)})}
+ else{const W=560,H=320,x0=50,y0=350;
+  ctx.strokeStyle='#999';ctx.beginPath();ctx.moveTo(x0,30);ctx.lineTo(x0,y0);ctx.lineTo(x0+W,y0);ctx.stroke();
+  const bw=W/vals.length;
+  vals.forEach((v,i)=>{const h=(v-min)/(max-min||1)*H;const x=x0+i*bw;
+   if(type=='bar'){ctx.fillStyle=colors[i%8];ctx.fillRect(x+6,y0-h,bw-12,h)}
+   ctx.fillStyle='#222';ctx.fillText(String(v),x+8,y0-h-6);
+   ctx.fillText(String(labels[i]).slice(0,6),x+6,y0+18)});
+  if(type=='line'){ctx.strokeStyle='#c0392b';ctx.lineWidth=3;ctx.beginPath();
+   vals.forEach((v,i)=>{const h=(v-min)/(max-min||1)*H;
+    const x=x0+i*bw+bw/2,y=y0-h;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+   vals.forEach((v,i)=>{const h=(v-min)/(max-min||1)*H;
+    ctx.fillStyle='#c0392b';ctx.beginPath();
+    ctx.arc(x0+i*bw+bw/2,y0-h,5,0,7);ctx.fill()})}}}
+function insertFunctionDialog(){const cats={
+ '统计':[['SUM','求和','=SUM(A1:A10)'],['AVERAGE','平均值','=AVERAGE(A1:A10)'],['MAX','最大值','=MAX(A1:A10)'],['MIN','最小值','=MIN(A1:A10)'],['COUNT','数字个数','=COUNT(A1:A10)'],['COUNTA','非空个数','=COUNTA(A1:A10)']],
+ '逻辑':[['IF','条件判断','=IF(A1>60,"及格","不及格")']],
+ '数学':[['ROUND','四舍五入','=ROUND(A1,2)'],['ABS','绝对值','=ABS(A1)'],['SQRT','平方根','=SQRT(A1)'],['POWER','乘方','=POWER(A1,2)'],['MOD','取余','=MOD(A1,3)'],['INT','取整','=INT(A1)']]};
+ let list='插入函数（输入序号）：\n';const flat=[];
+ Object.entries(cats).forEach(([cat,fns])=>{list+='【'+cat+'】\n';
+  fns.forEach(([fn,desc,ex])=>{list+=flat.length+'. '+fn+' '+desc+' 例 '+ex+'\n';flat.push([fn,ex])})});
+ const i=prompt(list,'0');if(i==null||!flat[+i])return;
+ if(!selCell){alert('先点选结果单元格，再插入函数。');return}
+ const ex=flat[+i][1];
+ const f=prompt('确认/修改公式参数：',ex);if(!f)return;
+ selCell.dataset.f=f.startsWith('=')?f:'='+f;
+ $('formulaInput').value=selCell.dataset.f;recalc();
+ setStatus('已插入函数 '+flat[+i][0])}
+ROWS=100;buildGrid(false);renderSheetRibbon();renderSheetTabs();
+</script>
+<style>
+#slideRibbonTabs{display:flex;gap:2px;padding:4px 8px 0;background:color-mix(in srgb,var(--main) 8%,var(--card));overflow-x:auto;white-space:nowrap}
+#slideRibbonTabs button{border-radius:8px 8px 0 0}
+#slideRibbonTabs button.on{background:var(--main);color:#fff;font-weight:700}
+</style>
+<script>
+/* ===== v2 演示Ribbon五选项卡 ===== */
+let slideTab='开始',slideTrans='fade';
+const slideNotes=document.createElement('textarea');slideNotes.id='slideNotes';
+slideNotes.placeholder='演讲者备注（放映时按 N 显示/隐藏备注条）';
+slideNotes.setAttribute('aria-label','演讲者备注');
+$('slideEdit').append(slideNotes);
+slideNotes.oninput=()=>{if(slides[slideIdx])slides[slideIdx].notes=slideNotes.value};
+const _renderSlides=renderSlides;
+renderSlides=function(){_renderSlides();
+ const s=slides[slideIdx];slideNotes.value=s.notes||'';
+ const cv=$('slideCanvas');
+ cv.querySelectorAll('.slideExtra').forEach(n=>n.remove());
+ (s.extras||[]).forEach(html=>{const d=document.createElement('div');
+  d.className='slideExtra';d.innerHTML=html;makeDraggable(d);cv.append(d)})};
+function makeDraggable(d){d.onpointerdown=e=>{const sx=e.clientX-d.offsetLeft,sy=e.clientY-d.offsetTop;
+ const mv=ev=>{d.style.left=(ev.clientX-sx)+'px';d.style.top=(ev.clientY-sy)+'px'};
+ const up=()=>{document.removeEventListener('pointermove',mv);
+  document.removeEventListener('pointerup',up);syncExtras()};
+ document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)}}
+function syncExtras(){if(!slides[slideIdx])return;
+ slides[slideIdx].extras=[...$('slideCanvas').querySelectorAll('.slideExtra')].map(d=>d.innerHTML)}
+function addExtra(html){const s=slides[slideIdx];s.extras=s.extras||[];s.extras.push(html);renderSlides()}
+const srt2=document.createElement('div');srt2.id='slideRibbonTabs';
+$('slideRibbon').before(srt2);
+function renderSlideRibbon(){srt2.replaceChildren();
+ ['开始','插入','设计','切换','放映'].forEach(t=>{const b=document.createElement('button');
+  b.textContent=t;b.className=t==slideTab?'on':'';
+  b.onclick=()=>{slideTab=t;renderSlideRibbon()};srt2.append(b)});
+ const R=$('slideRibbon');R.replaceChildren();let g=grp(R);
+ if(slideTab=='开始'){
+  el('button','＋新增页',()=>{saveSlide();slides.splice(slideIdx+1,0,{title:'新幻灯片',body:'',theme:slides[slideIdx].theme});slideIdx++;renderSlides()},g);
+  el('button','⧉ 复制页',()=>{saveSlide();slides.splice(slideIdx+1,0,JSON.parse(JSON.stringify(slides[slideIdx])));slideIdx++;renderSlides()},g);
+  el('button','删除页',()=>{if(slides.length<=1){alert('至少保留一页。');return}
+   slides.splice(slideIdx,1);slideIdx=Math.max(0,slideIdx-1);renderSlides()},g);
+  el('button','⬆ 上移',()=>{if(slideIdx>0){saveSlide();[slides[slideIdx-1],slides[slideIdx]]=[slides[slideIdx],slides[slideIdx-1]];slideIdx--;renderSlides()}},g);
+  el('button','⬇ 下移',()=>{if(slideIdx<slides.length-1){saveSlide();[slides[slideIdx+1],slides[slideIdx]]=[slides[slideIdx],slides[slideIdx+1]];slideIdx++;renderSlides()}},g);
+  grpLab(g,'幻灯片');
+  g=grp(R);
+  [['标题+正文','block','block'],['仅标题','block','none'],['空白','none','none'],['标题居中大字','block','block']]
+  .forEach(([t,tt,bb],i)=>el('button','版式：'+t,()=>{saveSlide();
+   $('slideTitle').style.display=tt;$('slideBody').style.display=bb;
+   $('slideTitle').style.textAlign=i==3?'center':'left';
+   $('slideTitle').style.fontSize=i==3?'44px':'';
+   slides[slideIdx].layout=t;setStatus('版式：'+t)},g));
+  grpLab(g,'版式')}
+ else if(slideTab=='插入'){
+  el('button','文本框',()=>{const t=prompt('文本框文字','双击编辑');if(t)addExtra(esc(t))},g);
+  const imgIn=el('input','',null,g);imgIn.type='file';imgIn.accept='image/*';imgIn.hidden=true;
+  el('button','🖼 图片',()=>imgIn.click(),g);
+  imgIn.onchange=()=>{const f=imgIn.files[0];if(!f)return;const rd=new FileReader();
+   rd.onload=()=>addExtra('<img src="'+rd.result+'" style="max-width:320px;max-height:240px">');
+   rd.readAsDataURL(f);imgIn.value=''};
+  [['矩形','border-radius:6px;background:#dbeafe'],['圆形','border-radius:50%;background:#fde68a'],['圆角框','border-radius:18px;background:#d1fae5']]
+  .forEach(([t,st])=>el('button','形状：'+t,()=>addExtra('<div style="width:130px;height:80px;'+st+';text-align:center;line-height:80px">'+t+'</div>'),g));
+  el('button','清除插入元素',()=>{slides[slideIdx].extras=[];renderSlides()},g);
+  grpLab(g,'插入元素（可拖动）')}
+ else if(slideTab=='设计'){
+  el('span','主题12种',null,g).className='lab';
+  SLIDE_THEMES.forEach((t,i)=>{const b=el('button','',()=>{saveSlide();slides[slideIdx].theme=i;renderSlides()},g);
+   b.title='主题'+(i+1);b.style.cssText='width:26px;height:26px;border-radius:50%;background:'+t[0]+';border:2px solid '+t[1]+';padding:0'});
+  grpLab(g,'主题');
+  g=grp(R);
+  const bgc=el('input','',null,g);bgc.type='color';bgc.value='#ffffff';bgc.title='背景颜色';bgc.style.width='46px';
+  bgc.oninput=()=>{$('slideCanvas').style.background=bgc.value;slides[slideIdx].bg=bgc.value};
+  el('button','全部页套用当前主题',()=>{saveSlide();const t=slides[slideIdx].theme;
+   slides.forEach(s=>s.theme=t);renderSlides();setStatus('全部 '+slides.length+' 页已套用主题')},g);
+  grpLab(g,'背景')}
+ else if(slideTab=='切换'){
+  [['淡入','fade'],['推入','push'],['缩放','zoom'],['无动画','none']].forEach(([t,v])=>
+   el('button','切换：'+t,()=>{slideTrans=v;setStatus('切换动画：'+t+'（放映翻页时生效）')},g));
+  grpLab(g,'切换动画')}
+ else{
+  el('button','▶ 从头放映',()=>{slideIdx=0;renderSlides();present()},g);
+  el('button','▶ 从当前页放映',present,g);
+  el('button','💾 导出HTML',exportSlides,g);
+  grpLab(g,'放映')}
+ g=grp(R);
+ el('button','💾 导出HTML',exportSlides,g);
+ grpLab(g,'导出')}
+const _present=present;
+present=function(){saveSlide();let i=slideIdx;const box=$('present');box.hidden=false;
+ let noteBar=box.querySelector('.noteBar');
+ if(!noteBar){noteBar=document.createElement('div');noteBar.className='noteBar';
+  noteBar.style.cssText='position:absolute;left:0;right:0;bottom:36px;text-align:center;font-size:20px;opacity:.85';
+  box.append(noteBar)}
+ const draw=()=>{const s=slides[i];box.style.background=s.bg||SLIDE_THEMES[s.theme][0];
+  box.style.color=SLIDE_THEMES[s.theme][1];
+  $('presentTitle').textContent=s.title;$('presentBody').textContent=s.body;
+  $('presentNo').textContent=(i+1)+' / '+slides.length;
+  noteBar.textContent='备注：'+(s.notes||'（无）');noteBar.hidden=true;
+  box.style.animation='none';void box.offsetWidth;
+  box.style.animation=slideTrans=='fade'?'slideFade .45s':slideTrans=='push'?'slidePush .45s':slideTrans=='zoom'?'slideZoom .45s':'none'};
+ draw();if(box.requestFullscreen)box.requestFullscreen().catch(()=>{});
+ box.onclick=()=>{if(i<slides.length-1){i++;draw()}};
+ box._key=e=>{if(['ArrowRight','ArrowDown',' '].includes(e.key)){e.preventDefault();if(i<slides.length-1){i++;draw()}}
+  else if(['ArrowLeft','ArrowUp'].includes(e.key)){if(i>0){i--;draw()}}
+  else if(e.key.toLowerCase()=='n')noteBar.hidden=!noteBar.hidden;
+  else if(e.key=='Escape')endPresent()};
+ document.addEventListener('keydown',box._key,true)};
+renderSlideRibbon();renderSlides();
+/* ===== v2 PDF工具栏增强 ===== */
+let pdfTool='pen',pdfRot=0;
+function renderPdfRibbon(){const R=$('pdfRibbon');R.replaceChildren();let g=grp(R);
+ el('button','📂 打开PDF',()=>$('fileInput').click(),g);
+ el('button','⬅ 上一页',()=>{if(pdfDoc&&pdfPage>1){pdfPage--;renderPdf()}},g);
+ el('button','下一页 ➡',()=>{if(pdfDoc&&pdfPage<pdfDoc.numPages){pdfPage++;renderPdf()}},g);
+ const pg=el('input','',null,g);pg.type='number';pg.min=1;pg.value=1;pg.style.width='70px';
+ pg.setAttribute('aria-label','页码');
+ el('button','跳转',()=>{if(!pdfDoc)return;pdfPage=Math.min(pdfDoc.numPages,Math.max(1,+pg.value||1));renderPdf()},g);
+ grpLab(g,'翻页');
+ g=grp(R);
+ el('button','放大',()=>{pdfScale=Math.min(4,pdfScale*1.2);renderPdf()},g);
+ el('button','缩小',()=>{pdfScale=Math.max(.4,pdfScale/1.2);renderPdf()},g);
+ el('button','适应页面',async()=>{if(!pdfDoc)return;const page=await pdfDoc.getPage(pdfPage);
+  const vp=page.getViewport({scale:1});
+  pdfScale=Math.min(($('pdfWork').clientWidth-40)/vp.width,2.5);renderPdf()},g);
+ el('button','⟳ 旋转90°',()=>{pdfRot=(pdfRot+90)%360;
+  $('pdfStage').style.transform='rotate('+pdfRot+'deg)';setStatus('已旋转 '+pdfRot+'°')},g);
+ grpLab(g,'缩放与旋转');
+ g=grp(R);
+ [['🖊 画笔','pen'],['🖍 荧光笔','hl'],['🧽 橡皮','eraser'],['💬 文字批注','note']]
+ .forEach(([t,v])=>el('button',t,()=>{pdfTool=v;setStatus('PDF工具：'+t+(v=='note'?'，点页面添加文字批注':''))},g));
+ const ic=el('input','',null,g);ic.type='color';ic.value=inkColor;ic.style.width='42px';ic.title='批注颜色';
+ ic.oninput=()=>inkColor=ic.value;
+ const iw=el('input','',null,g);iw.type='range';iw.min=1;iw.max=20;iw.value=inkWidth;iw.style.width='90px';
+ iw.title='笔宽';iw.oninput=()=>inkWidth=+iw.value;
+ el('button','清除批注',()=>{const ink=$('pdfInk');
+  ink.getContext('2d').clearRect(0,0,ink.width,ink.height);
+  document.querySelectorAll('.pdfNote').forEach(n=>n.remove())},g);
+ el('button','💾 导出批注图PNG',()=>{const c=$('pdfCanvas'),ink=$('pdfInk');
+  if(!c.width){alert('先打开PDF。');return}
+  const out=document.createElement('canvas');out.width=c.width;out.height=c.height;
+  const ctx=out.getContext('2d');ctx.drawImage(c,0,0);ctx.drawImage(ink,0,0);
+  out.toBlob(b=>download(b,'PDF批注-第'+pdfPage+'页.png'))},g);
+ grpLab(g,'批注')}
+(()=>{const ink=$('pdfInk');
+ ink.addEventListener('pointerdown',e=>{
+  if(pdfTool=='note'){const t=prompt('文字批注内容');if(!t)return;
+   const stage=$('pdfStage');const r=stage.getBoundingClientRect();
+   const d=document.createElement('div');d.className='pdfNote';d.textContent='💬 '+t;
+   d.style.left=(e.clientX-r.left)+'px';d.style.top=(e.clientY-r.top)+'px';
+   stage.append(d);return}
+  const ctx=ink.getContext('2d');
+  ctx.globalCompositeOperation=pdfTool=='eraser'?'destination-out':'source-over';
+  ctx.globalAlpha=pdfTool=='hl'?0.35:1;
+  if(pdfTool=='hl')inkWidth=Math.max(inkWidth,14)});
+ ink.addEventListener('pointerup',()=>{const ctx=ink.getContext('2d');
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1})})();
+renderPdfRibbon();
+/* ===== v2 新建按钮挂多标签 + 版本标识 ===== */
+const _newDoc=$('newDoc').onclick,_newSheet=$('newSheet').onclick,_newSlide=$('newSlide').onclick;
+$('newDoc').onclick=()=>{_newDoc();newTab('doc',docName)};
+$('newSheet').onclick=()=>{_newSheet();ROWS=100;buildGrid(false);newTab('sheet',sheetName)};
+$('newSlide').onclick=()=>{_newSlide();newTab('slide',slideName)};
+document.title='晓寒办公 v2.0.0';
+const logo=document.querySelector('.logo');if(logo)logo.textContent='晓寒办公 v2.0.0';
+/* ===== v2 帮助文档 ===== */
+$('helpBox').innerHTML=`<h2>晓寒办公 v2.0.0 帮助文档（高还原版）</h2>
+<p>作者韩晓寒，QQ：710013903，欢迎定制软件。文件只在本机浏览器打开，不上传。顶部多标签页可同时打开多个文档切换关闭；每15秒自动保存到本机。</p>
+<h3>首页</h3><p>左侧导航：首页/文字/表格/演示/PDF/最近/我的文档/回收站。新建四件套；模板库8个真实模板（个人简历/合同协议/工作周报/会议纪要/家庭预算表/报价单/工作汇报演示/教学课件演示）点击生成带内容文档。最近文档表格含名称/类型/修改时间/大小，可打开/重命名/删除；删除进回收站，可恢复或彻底删除。顶部搜索回车跳转模块。</p>
+<h3>文字（Ribbon七选项卡）</h3><p>文件：新建/打开/保存docx/另存HTML/TXT/打印导出PDF/重命名/关闭。开始：粘贴剪切复制格式刷、12种字体、字号增减、加粗斜体下划线删除线上下标、字体颜色高亮清除格式、项目符号编号多级列表、缩进、四种对齐、行距、边框底纹、样式库标题1/2/3正文引用。插入：分页符、表格（可调行列）、图片、形状、文本框、链接、书签、页眉页脚页码、日期、符号、水平线。页面布局：页边距（含自定义）、横竖向、纸张A4/A3/Letter/B5、分栏1-3、水印、页面颜色。引用：目录生成、脚注、题注。审阅：查找替换、字数统计、拼写检查（简单版）、批注添加与列表、文字自动排版。视图：缩放、标尺、网格线、护眼、全屏。打开docx/txt/md/html/图片，导出docx/HTML/TXT，打印。</p>
+<h3>重点1 查找替换</h3><p>文字：查找全部高亮、计数显示、下一个/上一个定位、替换/全部替换、区分大小写、全字匹配（审阅→查找替换，Ctrl+F）。表格：数据/插入→查找替换，查找替换单元格内容，高亮命中单元格。</p>
+<h3>重点2 计算公式</h3><p>四则运算与括号、乘方^、百分比；函数SUM/AVERAGE/MAX/MIN/COUNT/COUNTA/IF/ROUND/ABS/SQRT/POWER/MOD/INT；区域引用A1:B10；跨表引用=Sheet2!A1；公式自动重算；错误提示#DIV/0!、#VALUE!；公式→插入函数对话框按分类选函数填参数。例：=SUM(A1:A10)、=IF(A1&gt;60,"及格","不及格")、=ROUND(A1,2)。</p>
+<h3>重点3 表格</h3><p>文字插入表格可调行列（行1-50列1-20），点进表格自动打开表格工具：上下插行、左右插列、删行删列、合并右侧单元格、拆分单元格、表格与单元格对齐。表格模块26列×100行网格、公式栏、名称框、多工作表标签（增删/双击改名/切换）、合并拆分、行高列宽、排序筛选、冻结窗格、柱状/折线/饼图（选中列数据绘制）。</p>
+<h3>重点4 表格样式</h3><p>文字表格样式库16种一键套用：默认网格、标题行深蓝/墨绿/中国红/墨黑金/清新抹茶、斑马纹蓝/绿/灰、无边框、粗外框、双线边框、底纹米黄/樱花/天空/葡萄。表格模块单元格样式：边框5种、填充色、字体加粗斜体下划线字号颜色、数字格式（常规/货币￥/百分比/千分位/日期/保留2位小数）。</p>
+<h3>演示（Ribbon五选项卡）</h3><p>开始：新增/复制/删除/上移/下移、版式4种。插入：文本框/图片/形状（可拖动）、清除插入元素。设计：主题12种、背景颜色、全部页套用。切换：淡入/推入/缩放/无动画。放映：从头/从当前页、全屏翻页、演讲者备注（编辑区下方填写，放映按N显示）、导出HTML。打开pptx提取文字。</p>
+<h3>PDF</h3><p>打开、上一页/下一页/页码跳转、放大缩小/适应页面/旋转90°；批注画笔/荧光笔/橡皮/文字批注、颜色笔宽、清除、导出批注图PNG。</p>
+<h3>主题音效快捷键</h3><p>主题12色+面板透明度+背景颜色；按钮特效10种、音效10种可开关调音量；顶部菜单两行、放不下折叠滚动；全屏可用。快捷键：Ctrl+S保存导出、Ctrl+O打开、Ctrl+B/I/U、Ctrl+F查找替换、Ctrl+P打印、Ctrl+滚轮缩放、双击还原、Alt+1~5切模块、放映方向键翻页/Esc退出/N备注。</p>
+<h3>如实说明（做不到的）</h3><p>1. 仿WPS界面与核心功能，不是WPS本体，不能运行WPS插件和宏。2. 旧版.doc不支持，请另存docx。3. docx导出简版：段落文字写回，复杂版式/表格样式/页眉页脚不完全保留。4. pptx只提取文字，不还原版式动画；演示导出HTML不导出pptx。5. PDF批注导出为PNG图片，不写回PDF。6. 云同步/多人协作/账号需服务器，本版没有；数据存本机浏览器。7. 打开文件需联网加载解析组件。8. 拼写检查为简单版（常见错词+重复字），无完整词库。9. 页码为页脚文字，真实打印页码由浏览器控制。</p>
+<p><button id="helpDownload">下载帮助文档TXT</button> <button id="helpClose">关闭</button></p>`;
+setStatus('晓寒办公 v2.0.0 就绪');
+</script>
+</body></html>
